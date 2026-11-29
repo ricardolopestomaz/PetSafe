@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import FichaMedicaResumo from "@/components/FichaMedicaResumo";
+import MedalhaPet from "@/features/medalhas/components/MedalhaPet";
 import { PetIconBySpecies } from "@/components/PetIcons";
 import PetMap from "@/components/PetMap";
 import { COLORS, DS } from "@/global/themes";
@@ -292,6 +293,9 @@ export default function PetDetails() {
             </View>
           </View>
         ) : null}
+
+        {/* MEDALHA (QR Code) */}
+        {id ? <MedalhaPet petId={id} petNome={pet.nome || "seu pet"} /> : null}
 
         {/* FICHA MÉDICA BÁSICA */}
         {id ? <FichaMedicaResumo petId={id} /> : null}
