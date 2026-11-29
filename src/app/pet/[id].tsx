@@ -18,6 +18,7 @@ import FichaMedicaResumo from "@/components/FichaMedicaResumo";
 import LembretesResumo from "@/components/LembretesResumo";
 import { PetIconBySpecies } from "@/components/PetIcons";
 import PetMap from "@/components/PetMap";
+import MedalhaPet from "@/features/medalhas/components/MedalhaPet";
 import { COLORS, DS } from "@/global/themes";
 import { Leitura, listarLeiturasPorPet } from "@/services/leituras";
 import { getPet, Pet } from "@/services/pets";
@@ -293,6 +294,9 @@ export default function PetDetails() {
             </View>
           </View>
         ) : null}
+
+        {/* MEDALHA (QR Code) */}
+        {id ? <MedalhaPet petId={id} petNome={pet.nome || "seu pet"} /> : null}
 
         {/* FICHA MÉDICA BÁSICA */}
         {id ? <FichaMedicaResumo petId={id} /> : null}

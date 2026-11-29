@@ -1,3 +1,4 @@
+
 {
   "expo": {
     "name": "PetSafe-front",
@@ -55,6 +56,14 @@
         "expo-notifications",
         {
           "color": "#4F46E5"
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "O PetSafe usa a câmera para ler o QR Code da medalha do seu pet.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
         }
       ]
     ],

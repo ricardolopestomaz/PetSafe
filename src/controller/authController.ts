@@ -152,11 +152,14 @@ export async function realizarCadastro(
 type ResultadoPerfil = Resultado & {
   // true quando foi pedida a troca de e-mail e falta o tutor confirmar no novo endereço
   emailPendente?: boolean;
+  // true quando não há mais sessão válida (a tela leva o tutor ao login)
+  sessaoExpirada?: boolean;
 };
 
 export type DadosPerfilFormulario = {
   nome: string;
   telefone: string;
+  endereco: string;
   email: string;
   emailAtual: string;
   fotoAtualUrl: string | null; // null = sem foto (ou removida)
@@ -164,6 +167,8 @@ export type DadosPerfilFormulario = {
 };
 
 const SENHA_MINIMA = 6;
+const NOME_MAXIMO = 120;
+const ENDERECO_MAXIMO = 200;
 
 function apenasDigitos(valor: string) {
   return valor.replace(/\D/g, "");
@@ -176,9 +181,24 @@ export async function salvarPerfil(
   const emailLimpo = dados.email.trim().toLowerCase();
   const telefoneLimpo = dados.telefone.trim();
   const digitos = apenasDigitos(telefoneLimpo);
+  const enderecoLimpo = dados.endereco.trim().replace(/\s+/g, " ");
 
   if (nomeLimpo.length < 2) {
     return { sucesso: false, mensagem: 'Informe seu nome completo.' };
+  }
+
+  if (nomeLimpo.length > NOME_MAXIMO) {
+    return {
+      sucesso: false,
+      mensagem: `O nome pode ter no máximo ${NOME_MAXIMO} caracteres.`,
+    };
+  }
+
+  if (enderecoLimpo.length > ENDERECO_MAXIMO) {
+    return {
+      sucesso: false,
+      mensagem: `O endereço pode ter no máximo ${ENDERECO_MAXIMO} caracteres.`,
+    };
   }
 
   if (!emailValido(emailLimpo)) {
@@ -208,11 +228,13 @@ export async function salvarPerfil(
   const res = await AuthModel.atualizarPerfil({
     nome: nomeLimpo,
     telefone: digitos ? telefoneLimpo : null,
+    endereco: enderecoLimpo || null,
     fotoPerfilUrl,
   });
   if (!res.sucesso) {
     return {
       sucesso: false,
+      sessaoExpirada: res.sessaoExpirada,
       mensagem: res.mensagem || 'Erro ao salvar seu perfil.',
     };
   }
