@@ -3,7 +3,6 @@ import { router } from "expo-router";
 import { useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -18,6 +17,7 @@ import HeaderVoltar from "@/components/HeaderVoltar";
 import * as AuthController from "@/controller/authController";
 import { DS } from "@/global/themes";
 import { usePerfilTutor } from "@/hooks/use-perfil-tutor";
+import { avisar } from "@/lib/avisos";
 
 const C = DS.colors;
 
@@ -75,7 +75,7 @@ export default function AlterarSenha() {
       return;
     }
 
-    Alert.alert(
+    avisar(
       possuiSenha ? "Senha alterada" : "Senha criada",
       "Use a nova senha no seu próximo acesso.",
     );
