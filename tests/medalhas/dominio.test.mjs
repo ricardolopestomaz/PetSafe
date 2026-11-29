@@ -30,9 +30,9 @@ test('código válido: 4 a 64 letras, números, hífen ou sublinhado', () => {
 });
 
 test('a URL impressa na medalha devolve o código, em qualquer domínio', () => {
-  assert.equal(extrairCodigoMedalha('https://petsafe.com.br/m/ps-7k2q9x'), 'PS-7K2Q9X');
-  assert.equal(extrairCodigoMedalha('http://192.168.0.10:8081/m/PS-TESTE01'), 'PS-TESTE01');
-  assert.equal(extrairCodigoMedalha('https://petsafe.com.br/m/PS-1234/'), 'PS-1234');
+  assert.equal(extrairCodigoMedalha('https://petsafe.com.br/medalha/ps-7k2q9x'), 'PS-7K2Q9X');
+  assert.equal(extrairCodigoMedalha('http://192.168.0.10:8081/medalha/PS-TESTE01'), 'PS-TESTE01');
+  assert.equal(extrairCodigoMedalha('https://petsafe.com.br/medalha/PS-1234/'), 'PS-1234');
 });
 
 test('só o código, sem URL, também é aceito', () => {
@@ -42,15 +42,16 @@ test('só o código, sem URL, também é aceito', () => {
 test('QR Code que não é de medalha devolve null', () => {
   assert.equal(extrairCodigoMedalha('https://google.com'), null);
   assert.equal(extrairCodigoMedalha('https://site.com/pet/PS-1234'), null);
-  assert.equal(extrairCodigoMedalha('https://site.com/m/'), null);
-  assert.equal(extrairCodigoMedalha('https://site.com/m/%E0%A4%A'), null);
+  assert.equal(extrairCodigoMedalha('https://site.com/m/PS-1234'), null);
+  assert.equal(extrairCodigoMedalha('https://site.com/medalha/'), null);
+  assert.equal(extrairCodigoMedalha('https://site.com/medalha/%E0%A4%A'), null);
   assert.equal(extrairCodigoMedalha('texto qualquer com espaço'), null);
   assert.equal(extrairCodigoMedalha(''), null);
 });
 
 test('caminho e URL pública da medalha', () => {
-  assert.equal(caminhoPublico('PS-1234'), '/m/PS-1234');
-  assert.equal(urlPublica('PS-1234', 'https://petsafe.com.br/'), 'https://petsafe.com.br/m/PS-1234');
+  assert.equal(caminhoPublico('PS-1234'), '/medalha/PS-1234');
+  assert.equal(urlPublica('PS-1234', 'https://petsafe.com.br/'), 'https://petsafe.com.br/medalha/PS-1234');
 });
 
 test('telefone brasileiro ganha o DDI 55 para o WhatsApp', () => {

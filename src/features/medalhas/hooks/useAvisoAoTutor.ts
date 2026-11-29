@@ -1,5 +1,6 @@
 import * as Location from 'expo-location';
 import { useRef, useState } from 'react';
+import { Platform } from 'react-native';
 
 import { localizacaoValida, montarAviso } from '@/features/medalhas/domain/aviso';
 import { decidirPelaPermissao } from '@/features/medalhas/domain/permissao';
@@ -30,6 +31,11 @@ export function useAvisoAoTutor(
   // O estado só muda na renderização seguinte; a ref trava o segundo toque na hora.
   const emAndamento = useRef(false);
 
+  // Navegadores só liberam a localização em páginas https (ou localhost). Em http,
+  // o pedido é recusado sem nem aparecer, e pareceria que a pessoa negou.
+  const semConexaoSegura =
+    Platform.OS === 'web' && typeof window !== 'undefined' && window.isSecureContext === false;
+
   async function obterLocalizacao(): Promise<Localizacao | null> {
     const permissao = await Location.requestForegroundPermissionsAsync();
     const decisao = decidirPelaPermissao(permissao);
@@ -44,7 +50,7 @@ export function useAvisoAoTutor(
   }
 
   async function enviar() {
-    if (emAndamento.current) return;
+    if (emAndamento.current || semConexaoSegura) return;
     emAndamento.current = true;
     try {
       setEnvio({ situacao: 'localizando' });
@@ -94,6 +100,7 @@ export function useAvisoAoTutor(
     setMensagem,
     envio,
     ocupado,
+    semConexaoSegura,
     enviar,
   };
 }

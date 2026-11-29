@@ -28,7 +28,7 @@ export default function MedalhaPet({ petId, petNome }: Props) {
       Linking.openURL(urlPublica(codigo, siteConfigurado));
       return;
     }
-    router.push({ pathname: '/m/[codigo]', params: { codigo } });
+    router.push({ pathname: '/medalha/[codigoDaMedalha]', params: { codigoDaMedalha: codigo } });
   }
 
   function confirmarDesativar() {

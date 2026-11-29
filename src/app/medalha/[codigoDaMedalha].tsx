@@ -31,8 +31,8 @@ const C = DS.colors;
  * o pet vê os dados dele, fala com o tutor e pode enviar a localização.
  */
 export default function PaginaPublicaDaMedalha() {
-  const { codigo } = useLocalSearchParams<{ codigo: string }>();
-  const { pagina, recarregar } = usePaginaDaMedalha(codigo);
+  const { codigoDaMedalha } = useLocalSearchParams<{ codigoDaMedalha: string }>();
+  const { pagina, recarregar } = usePaginaDaMedalha(codigoDaMedalha);
 
   if (pagina.situacao === "carregando") {
     return (
@@ -166,7 +166,16 @@ function PetEncontrado({ dados }: { dados: PetPublico }) {
               Avise onde o pet está
             </Text>
 
-            {envio.situacao === "enviado" ? (
+            {aviso.semConexaoSegura ? (
+              <View style={s.sucesso}>
+                <Ionicons name="lock-open-outline" size={24} color={C.textMuted} />
+                <Text style={[s.texto, s.esquerda, { flex: 1 }]}>
+                  Este endereço não é seguro (não começa com https), e o navegador não
+                  libera a localização nele. Use os botões acima para ligar ou mandar
+                  mensagem ao tutor.
+                </Text>
+              </View>
+            ) : envio.situacao === "enviado" ? (
               <View style={s.sucesso}>
                 <Ionicons name="checkmark-circle" size={28} color="#16A34A" />
                 <Text

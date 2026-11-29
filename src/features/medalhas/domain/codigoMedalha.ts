@@ -1,7 +1,8 @@
 /** Regras do código gravado na medalha. Funções puras: sem React, sem Expo. */
 
-/** Caminho da página pública aberta pela medalha: /m/{codigo}. */
-export const PREFIXO_DA_ROTA_PUBLICA = 'm';
+/** Caminho da página pública aberta pela medalha: /medalha/{codigo}.
+ *  É o nome da pasta src/app/medalha: se um mudar, o outro muda junto. */
+export const PREFIXO_DA_ROTA_PUBLICA = 'medalha';
 
 const FORMATO_DO_CODIGO = /^[A-Z0-9_-]{4,64}$/;
 
@@ -15,7 +16,7 @@ export function codigoValido(codigo: string): boolean {
 
 /**
  * Extrai o código a partir do conteúdo lido no QR Code. Aceita a URL impressa
- * na medalha (https://qualquer-dominio/m/CODIGO) ou só o código.
+ * na medalha (https://qualquer-dominio/medalha/CODIGO) ou só o código.
  * Devolve null quando o conteúdo não é de uma medalha PetSafe.
  */
 export function extrairCodigoMedalha(conteudo: string): string | null {
@@ -47,7 +48,7 @@ export function extrairCodigoMedalha(conteudo: string): string | null {
   return codigoValido(codigo) ? codigo : null;
 }
 
-/** Caminho da rota pública dentro do app: /m/{codigo}. */
+/** Caminho da rota pública dentro do app: /medalha/{codigo}. */
 export function caminhoPublico(codigo: string): string {
   return `/${PREFIXO_DA_ROTA_PUBLICA}/${encodeURIComponent(codigo)}`;
 }

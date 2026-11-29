@@ -8,9 +8,9 @@ Funcionalidade que liga a medalha física (QR Code) ao pet e abre a página púb
 |---|---|---|
 | Tutor | App, aba de QR do rodapé (`/scanner`) | Lê o QR Code da medalha (ou digita o código), escolhe o pet e vincula |
 | Tutor | Perfil do pet (`/pet/[id]`) | Vê a medalha ativa, abre a página pública, troca ou desativa a medalha |
-| Quem encontrou o pet | Câmera do celular, fora do app | Abre `{site}/m/{codigo}` no navegador, sem login |
+| Quem encontrou o pet | Câmera do celular, fora do app | Abre `{site}/medalha/{codigo}` no navegador, sem login |
 
-O QR Code da medalha guarda a URL `{EXPO_PUBLIC_SITE_URL}/m/{CODIGO}`. O app também aceita um QR Code que tenha só o código. Por enquanto a leitura de NFC fica de fora. Fora do app, basta gravar a mesma URL na tag.
+O QR Code da medalha guarda a URL `{EXPO_PUBLIC_SITE_URL}/medalha/{CODIGO}`. O app também aceita um QR Code que tenha só o código. Por enquanto a leitura de NFC fica de fora. Fora do app, basta gravar a mesma URL na tag.
 
 ## Organização (aula 8)
 
@@ -32,7 +32,7 @@ src/features/medalhas/
 ├── hooks/                   # estado de interface de cada tela
 └── components/              # MedalhaPet, LeitorDeQr, SeletorDePet, ContatoDoTutor, FalhaAoCarregar
 src/app/scanner.tsx          # rota do tutor
-src/app/m/[codigo].tsx       # rota pública
+src/app/medalha/[codigoDaMedalha].tsx  # rota pública
 ```
 
 Regra de dependência, conferida em `tests/medalhas/arquitetura.test.mjs`:
@@ -100,7 +100,7 @@ Os erros das funções usam SQLSTATE `PTxxx`. Com isso o PostgREST responde com 
 ## Testes manuais
 
 1. Na aba de QR do app, ler um QR que não é de medalha: aparece o aviso e a câmera continua lendo.
-2. Ler `{site}/m/PS-TESTE01`, confirmar e ver "Medalha vinculada!".
+2. Ler `{site}/medalha/PS-TESTE01`, confirmar e ver "Medalha vinculada!".
 3. Com outra conta, tentar vincular a mesma medalha: aparece "Esta medalha já está vinculada a outro tutor."
 4. Com a câmera do celular (fora do app), abrir a URL: a página abre sem login.
 5. Tocar em "Enviar minha localização" e permitir: aparece "Localização enviada!" e a leitura aparece no mapa do tutor.
