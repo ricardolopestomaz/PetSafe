@@ -11,13 +11,11 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { PreferenciasTutorDTO, PREFERENCIAS_PADRAO } from "@/@types/auth";
 import {
   CardBadgeContainer,
   Divider,
@@ -27,11 +25,10 @@ import {
 } from "@/components/ds";
 import PetCard from "@/components/PetCard";
 import RodapeNav from "@/components/RodapeNav";
-import * as AuthController from "@/controller/authController";
 import { DS } from "@/global/themes";
 import { usePerfilTutor } from "@/hooks/use-perfil-tutor";
 import { usePets } from "@/hooks/use-pets";
-import { supabase } from "@/lib/supabaseClient";
+import { sairDaConta } from "@/services/notificacoesAparelho";
 import { styles as home } from "@/styles/homeStyles";
 
 const C = DS.colors;
@@ -160,7 +157,7 @@ function TituloSecao({
 }
 
 export default function Perfil() {
-  const { perfil, setPerfil, carregando, erro, recarregar } = usePerfilTutor();
+  const { perfil, carregando, erro, recarregar } = usePerfilTutor();
   const {
     pets,
     loading: carregandoPets,
@@ -171,8 +168,6 @@ export default function Perfil() {
   const [saindo, setSaindo] = useState(false);
   // Guarda a URL que falhou ao carregar; uma foto nova (outra URL) volta a ser exibida
   const [fotoComErro, setFotoComErro] = useState<string | null>(null);
-  const [salvandoPreferencia, setSalvandoPreferencia] =
-    useState<keyof PreferenciasTutorDTO | null>(null);
 
   // usePets já carrega ao montar; nos focos seguintes (ex.: voltando de /pet/novo) recarrega
   const primeiroFoco = useRef(true);
@@ -211,7 +206,8 @@ export default function Perfil() {
   async function sair() {
     try {
       setSaindo(true);
-      await supabase.auth.signOut();
+      // Também desliga os avisos deste aparelho para esta conta
+      await sairDaConta();
       router.replace("/(auth)/login");
     } catch {
       Alert.alert("Erro", "Não foi possível encerrar a sessão.");
@@ -230,28 +226,6 @@ export default function Perfil() {
       { text: "Cancelar", style: "cancel" },
       { text: "Sair", style: "destructive", onPress: sair },
     ]);
-  }
-
-  async function alternarPreferencia(
-    chave: keyof PreferenciasTutorDTO,
-    valor: boolean,
-  ) {
-    if (!perfil) return;
-    const anteriores = perfil.preferencias ?? PREFERENCIAS_PADRAO;
-    const novas = { ...anteriores, [chave]: valor };
-
-    // Atualização otimista; desfaz se o Supabase recusar
-    setPerfil({ ...perfil, preferencias: novas });
-    setSalvandoPreferencia(chave);
-    const resultado = await AuthController.salvarPreferencias(novas);
-    setSalvandoPreferencia(null);
-
-    if (!resultado.sucesso) {
-      setPerfil((atual) =>
-        atual ? { ...atual, preferencias: anteriores } : atual,
-      );
-      Alert.alert("Preferências", resultado.mensagem);
-    }
   }
 
   /* ----------------------------- Estados ----------------------------- */
@@ -287,37 +261,11 @@ export default function Perfil() {
     );
   }
 
-  const preferencias = perfil.preferencias ?? PREFERENCIAS_PADRAO;
   const inicial = perfil.nome.trim().charAt(0).toUpperCase() || "U";
   const mostrarFoto =
     Boolean(perfil.fotoPerfilUrl) && perfil.fotoPerfilUrl !== fotoComErro;
   const irParaEditar = () => router.push("/conta/editar" as any);
 
-  const itensPreferencia: {
-    chave: keyof PreferenciasTutorDTO;
-    icone: keyof typeof Ionicons.glyphMap;
-    rotulo: string;
-    detalhe: string;
-  }[] = [
-    {
-      chave: "alertaEscaneamentoPush",
-      icone: "notifications-outline",
-      rotulo: "Alertas no celular",
-      detalhe: "Aviso quando a medalha de um pet for escaneada.",
-    },
-    {
-      chave: "alertaEscaneamentoEmail",
-      icone: "mail-outline",
-      rotulo: "Alertas por e-mail",
-      detalhe: "Resumo das leituras da medalha no seu e-mail.",
-    },
-    {
-      chave: "novidadesPetSafe",
-      icone: "megaphone-outline",
-      rotulo: "Novidades e dicas",
-      detalhe: "Comunicados do PetSafe sobre cuidados e recursos.",
-    },
-  ];
 
   return (
     <SafeAreaView style={home.container}>
@@ -518,29 +466,19 @@ export default function Perfil() {
 
           {/* E. PREFERÊNCIAS */}
           <TituloSecao titulo="Preferências" />
-          {itensPreferencia.map((item, indice) => (
-            <LinhaInfo
-              key={item.chave}
-              icone={item.icone}
-              rotulo={item.rotulo}
-              detalhe={item.detalhe}
-              ultima={indice === itensPreferencia.length - 1}
-              direita={
-                <Switch
-                  value={preferencias[item.chave]}
-                  onValueChange={(valor) => alternarPreferencia(item.chave, valor)}
-                  disabled={salvandoPreferencia !== null}
-                  trackColor={{ false: C.divider, true: C.primary }}
-                  thumbColor={C.surface}
-                  accessibilityLabel={item.rotulo}
-                />
-              }
-            />
-          ))}
-          <Text style={s.nota}>
-            O envio de alertas está em desenvolvimento. Suas escolhas já ficam salvas
-            na sua conta e serão aplicadas quando o recurso for lançado.
-          </Text>
+          <LinhaInfo
+            icone="notifications-outline"
+            rotulo="Notificações"
+            detalhe="Escolha como e sobre o que o PetSafe deve avisar você."
+            onPress={() => router.push("/conta/notificacoes" as any)}
+          />
+          <LinhaInfo
+            icone="alarm-outline"
+            rotulo="Lembretes de saúde"
+            detalhe="Vacinas, remédios e consultas dos seus pets."
+            onPress={() => router.push("/lembretes" as any)}
+            ultima
+          />
 
           {/* SAIR */}
           <View style={s.blocoSair}>

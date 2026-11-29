@@ -22,6 +22,7 @@ import {
 
 import { DS } from "@/global/themes";
 import { useAuthDeepLink } from "@/hooks/use-auth-deep-link";
+import { useNotificacoesSistema } from "@/hooks/use-notificacoes-sistema";
 import { recuperacaoSenhaEmAndamento } from "@/lib/recuperacaoSenha";
 import { supabase } from "@/lib/supabaseClient";
 
@@ -34,6 +35,9 @@ export default function RootLayout() {
 
   const [session, setSession] = useState<Session | null>(null);
   const [sessaoCarregada, setSessaoCarregada] = useState(false);
+
+  // Push e lembretes deste aparelho acompanham a sessão
+  useNotificacoesSistema(session?.user.id ?? null, Boolean(navigationState?.key));
 
   // Lê a sessão salva e acompanha login/logout
   useEffect(() => {

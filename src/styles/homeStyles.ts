@@ -59,6 +59,26 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: C.border,
   },
+  // Contador de avisos não lidos no sino do cabeçalho
+  badgeAvisos: {
+    position: "absolute",
+    top: -2,
+    right: -2,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 4,
+    borderRadius: 9,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: C.primary,
+    borderWidth: 2,
+    borderColor: C.bg,
+  },
+  badgeAvisosTexto: {
+    fontSize: 9,
+    fontFamily: "Poppins_700Bold",
+    color: C.primaryText,
+  },
   botaoSairPressionado: {
     transform: [{ scale: 0.96 }],
     opacity: 0.85,

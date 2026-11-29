@@ -50,7 +50,13 @@
           "locationWhenInUsePermission": "O PetSafe precisa da sua localização para exibir o mapa e registrar onde seu pet foi encontrado."
         }
       ],
-      "expo-video"
+      "expo-video",
+      [
+        "expo-notifications",
+        {
+          "color": "#4F46E5"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

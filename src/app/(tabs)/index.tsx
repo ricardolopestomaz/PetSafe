@@ -20,8 +20,9 @@ import PetCard from "@/components/PetCard";
 import RodapeNav, { RodapeAba } from "@/components/RodapeNav";
 import * as AuthController from "@/controller/authController";
 import { DS } from "@/global/themes";
-import { supabase } from "@/lib/supabaseClient";
+import { contarAvisosNaoLidos } from "@/services/avisosApp";
 import { Leitura, listarTodasLeituras } from "@/services/leituras";
+import { sairDaConta } from "@/services/notificacoesAparelho";
 import { listarMeusPets, Pet } from "@/services/pets";
 import { styles } from "@/styles/homeStyles";
 
@@ -70,12 +71,14 @@ export default function Home() {
 
   const [opacidade] = useState(() => new Animated.Value(1));
   const [saindo, setSaindo] = useState(false);
+  const [avisosNaoLidos, setAvisosNaoLidos] = useState(0);
 
   // Encerra a sessão e volta para o login
   async function sair() {
     try {
       setSaindo(true);
-      await supabase.auth.signOut();
+      // Também desliga os avisos deste aparelho para esta conta
+      await sairDaConta();
       router.replace("/(auth)/login");
     } catch {
       Alert.alert("Erro", "Não foi possível encerrar a sessão.");
@@ -143,6 +146,10 @@ export default function Home() {
   useFocusEffect(
     useCallback(() => {
       carregarPets();
+      // Contador do sino (avisos do canal "app" ainda não lidos)
+      contarAvisosNaoLidos()
+        .then(setAvisosNaoLidos)
+        .catch(() => setAvisosNaoLidos(0));
     }, []),
   );
 
@@ -224,6 +231,39 @@ export default function Home() {
                     Olá, {primeiroNome}!
                   </Text>
                 </View>
+
+                {/* Caixa de avisos (lembretes de saúde e leituras da medalha) */}
+                <SquishyPressable
+                  onPress={() => router.push("/notificacoes" as any)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    avisosNaoLidos > 0
+                      ? `Avisos, ${avisosNaoLidos} não lido(s)`
+                      : "Avisos"
+                  }
+                  iconAnimType="rotate"
+                  style={{ marginRight: 10 }}
+                >
+                  {({ iconStyle }) => (
+                    <View style={styles.botaoSair}>
+                      <Animated.View style={iconStyle}>
+                        <Ionicons
+                          name="notifications-outline"
+                          size={DS.icon.md}
+                          color={DS.colors.text}
+                        />
+                      </Animated.View>
+                      {avisosNaoLidos > 0 ? (
+                        <View style={styles.badgeAvisos}>
+                          <Text style={styles.badgeAvisosTexto}>
+                            {avisosNaoLidos > 9 ? "9+" : avisosNaoLidos}
+                          </Text>
+                        </View>
+                      ) : null}
+                    </View>
+                  )}
+                </SquishyPressable>
 
                 <SquishyPressable
                   onPress={sair}

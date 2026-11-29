@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import FichaMedicaResumo from "@/components/FichaMedicaResumo";
+import LembretesResumo from "@/components/LembretesResumo";
 import { PetIconBySpecies } from "@/components/PetIcons";
 import PetMap from "@/components/PetMap";
 import { COLORS, DS } from "@/global/themes";
@@ -295,6 +296,9 @@ export default function PetDetails() {
 
         {/* FICHA MÉDICA BÁSICA */}
         {id ? <FichaMedicaResumo petId={id} /> : null}
+
+        {/* LEMBRETES DE SAÚDE */}
+        {id ? <LembretesResumo petId={id} petNome={pet.nome} /> : null}
 
         {/* SEÇÃO DO MAPA / ÚLTIMA LEITURA */}
         <View style={styles.secao}>
