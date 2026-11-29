@@ -61,6 +61,10 @@ export default function RootLayout() {
 
     if (noCallback) return; // deixa o retorno do login com Google terminar
 
+    // Página pública da medalha (/medalha/{codigo}): aberta por quem encontrou
+    // o pet, sem login. Nunca redireciona, com ou sem sessão.
+    if (primeiroSegmento === "medalha") return;
+
     // Sessão vinda de "esqueci minha senha": o usuário precisa concluir
     // a redefinição em redefinir_senha antes de entrar no app
     const emRecuperacao = recuperacaoSenhaEmAndamento();

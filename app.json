@@ -50,7 +50,15 @@
           "locationWhenInUsePermission": "O PetSafe precisa da sua localização para exibir o mapa e registrar onde seu pet foi encontrado."
         }
       ],
-      "expo-video"
+      "expo-video",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "O PetSafe usa a câmera para ler o QR Code da medalha do seu pet.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -12,6 +12,9 @@ const isValidUrl = Boolean(
   envUrl && (envUrl.startsWith('http://') || envUrl.startsWith('https://'))
 );
 
+/** false quando o .env não tem a URL ou a chave: o app roda sem banco. */
+export const supabaseConfigurado = Boolean(isValidUrl && envKey);
+
 if (!isValidUrl || !envKey) {
   console.warn(
     '[Supabase] Variáveis do Supabase não configuradas ou URL inválida. O aplicativo está rodando em modo de teste sem conexão real.'
