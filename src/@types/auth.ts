@@ -39,6 +39,7 @@ export interface PerfilUsuarioDTO {
   endereco?: string;
   fotoPerfilUrl?: string;
   criadoEm?: string;
+  atualizadoEm?: string; // public.usuarios.atualizado_em (trigger do banco)
   // Informações da conta (vindas do Supabase Auth)
   ultimoAcessoEm?: string;
   emailConfirmado?: boolean;
@@ -48,10 +49,12 @@ export interface PerfilUsuarioDTO {
   preferencias?: PreferenciasTutorDTO;
 }
 
-// Campos que o próprio tutor pode alterar na tabela public.usuarios
+// Campos que o próprio tutor pode alterar na tabela public.usuarios.
+// id, email (vem do Auth) e criado_em não entram aqui.
 export interface AtualizarPerfilPayload {
   nome: string;
   telefone: string | null;
+  endereco: string | null;
   fotoPerfilUrl: string | null;
 }
 

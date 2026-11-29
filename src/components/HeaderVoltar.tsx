@@ -11,6 +11,8 @@ type Props = {
   disabled?: boolean;
   // Para onde ir quando não há tela anterior na pilha (ex.: aberto por link)
   fallback?: string;
+  // Substitui o comportamento padrão (ex.: confirmar antes de descartar alterações)
+  onVoltar?: () => void;
 };
 
 /** Cabeçalho das telas internas: botão voltar + título central (mesmo padrão de pet/novo). */
@@ -18,8 +20,13 @@ export default function HeaderVoltar({
   titulo,
   disabled,
   fallback = "/(tabs)",
+  onVoltar,
 }: Props) {
   function voltar() {
+    if (onVoltar) {
+      onVoltar();
+      return;
+    }
     if (router.canGoBack()) {
       router.back();
     } else {

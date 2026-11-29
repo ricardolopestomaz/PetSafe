@@ -316,38 +316,68 @@ export async function sincronizarUsuario(user: any, nomeFallback?: string) {
   }
 }
 
+const CAMPOS_PERFIL =
+  "id, nome, email, telefone, endereco, foto_perfil_url, criado_em, atualizado_em";
+
+async function buscarLinhaPerfil(userId: string) {
+  // RLS "usuario ve o proprio perfil": só a linha com id = auth.uid() é visível
+  const { data, error } = await supabase
+    .from("usuarios")
+    .select(CAMPOS_PERFIL)
+    .eq("id", userId)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`Não foi possível carregar seus dados (${error.message}).`);
+  }
+  return data;
+}
+
+// Retorna o perfil do tutor autenticado.
+// - null  => não há sessão válida (tratado como sessão expirada pelas telas)
+// - throw => falha de comunicação com o Supabase (a tela mostra erro, não dados parciais)
 export async function obterUsuarioAtual(): Promise<PerfilUsuarioDTO | null> {
   const {
     data: { user },
+    error: erroAuth,
   } = await supabase.auth.getUser();
 
+  if (erroAuth && erroAuth.name === "AuthRetryableFetchError") {
+    throw new Error(
+      "Sem conexão com o servidor. Verifique sua internet e tente novamente.",
+    );
+  }
   if (!user) {
     return null;
   }
 
-  let nome =
+  let perfil = await buscarLinhaPerfil(user.id);
+
+  // O trigger handle_new_user cria a linha no cadastro; se por algum motivo ela
+  // não existir (conta anterior ao trigger), cria agora e lê de novo.
+  if (!perfil) {
+    await sincronizarUsuario(user);
+    perfil = await buscarLinhaPerfil(user.id);
+  }
+  if (!perfil) {
+    throw new Error("Seu perfil ainda não foi criado. Tente novamente em instantes.");
+  }
+
+  // O e-mail oficial é o do Supabase Auth. Se ele mudou (troca confirmada),
+  // atualiza a cópia em public.usuarios.
+  if (user.email && perfil.email !== user.email) {
+    const { error } = await supabase
+      .from("usuarios")
+      .update({ email: user.email })
+      .eq("id", user.id);
+    if (error) console.warn("[obterUsuarioAtual] e-mail não sincronizado:", error.message);
+  }
+
+  const nome =
+    perfil.nome ||
     user.user_metadata?.nome ||
     user.user_metadata?.full_name ||
     user.user_metadata?.name;
-  let fotoPerfilUrl =
-    user.user_metadata?.avatar_url || user.user_metadata?.picture;
-  let telefone = user.user_metadata?.telefone;
-
-  try {
-    const { data: perfil } = await supabase
-      .from("usuarios")
-      .select("*")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    if (perfil) {
-      nome = perfil.nome || nome;
-      fotoPerfilUrl = perfil.foto_perfil_url || fotoPerfilUrl;
-      telefone = perfil.telefone || telefone;
-    }
-  } catch {
-    // Caso a tabela não esteja acessível, mantém dados do Auth
-  }
 
   const provedores: string[] = Array.from(
     new Set(
@@ -360,11 +390,13 @@ export async function obterUsuarioAtual(): Promise<PerfilUsuarioDTO | null> {
 
   return {
     id: user.id,
-    email: user.email || "",
+    email: user.email || perfil.email || "",
     nome: nome || "Usuário",
-    fotoPerfilUrl,
-    telefone,
-    criadoEm: user.created_at,
+    fotoPerfilUrl: perfil.foto_perfil_url || undefined,
+    telefone: perfil.telefone || undefined,
+    endereco: perfil.endereco || undefined,
+    criadoEm: perfil.criado_em || user.created_at,
+    atualizadoEm: perfil.atualizado_em || undefined,
     ultimoAcessoEm: user.last_sign_in_at,
     emailConfirmado: Boolean(user.email_confirmed_at),
     emailPendente: user.new_email || undefined,
@@ -384,18 +416,25 @@ export async function atualizarPerfil(dados: AtualizarPerfilPayload) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return { sucesso: false, mensagem: "Sessão expirada. Entre novamente." };
+    return {
+      sucesso: false,
+      sessaoExpirada: true,
+      mensagem: "Sua sessão expirou. Entre novamente para salvar.",
+    };
   }
 
+  // RLS "usuario edita o proprio perfil": using/with check (auth.uid() = id).
+  // O .select() devolve a linha gravada, confirmando que a alteração persistiu.
   const { data, error } = await supabase
     .from("usuarios")
     .update({
       nome: dados.nome,
       telefone: dados.telefone,
+      endereco: dados.endereco,
       foto_perfil_url: dados.fotoPerfilUrl,
     })
     .eq("id", user.id)
-    .select("id")
+    .select("id, atualizado_em")
     .maybeSingle();
 
   if (error) {

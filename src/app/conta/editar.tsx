@@ -4,7 +4,6 @@ import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -16,11 +15,19 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { ErrorBanner, Field, FormHeader, PrimaryButton } from "@/components/ds";
+import {
+  ErrorBanner,
+  Field,
+  FormHeader,
+  PrimaryButton,
+  SecondaryButton,
+} from "@/components/ds";
 import HeaderVoltar from "@/components/HeaderVoltar";
 import * as AuthController from "@/controller/authController";
 import { DS } from "@/global/themes";
 import { usePerfilTutor } from "@/hooks/use-perfil-tutor";
+import { avisar, confirmar } from "@/lib/avisos";
+import { supabase } from "@/lib/supabaseClient";
 import { ArquivoSelecionado } from "@/services/petMidia";
 
 const C = DS.colors;
@@ -37,10 +44,17 @@ function mascararTelefone(valor: string) {
 }
 
 export default function EditarPerfil() {
-  const { perfil, carregando, erro: erroCarregar, recarregar } = usePerfilTutor();
+  const {
+    perfil,
+    carregando,
+    erro: erroCarregar,
+    sessaoExpirada,
+    recarregar,
+  } = usePerfilTutor();
 
   const [nome, setNome] = useState("");
   const [telefone, setTelefone] = useState("");
+  const [endereco, setEndereco] = useState("");
   const [email, setEmail] = useState("");
   const [fotoAtualUrl, setFotoAtualUrl] = useState<string | null>(null);
   const [novaFoto, setNovaFoto] = useState<ArquivoSelecionado | null>(null);
@@ -54,9 +68,46 @@ export default function EditarPerfil() {
     preenchido.current = true;
     setNome(perfil.nome === "Usuário" ? "" : perfil.nome);
     setTelefone(mascararTelefone(perfil.telefone ?? ""));
+    setEndereco(perfil.endereco ?? "");
     setEmail(perfil.email);
     setFotoAtualUrl(perfil.fotoPerfilUrl ?? null);
   }, [perfil]);
+
+  // Há algo diferente do que está salvo no banco?
+  const alterado =
+    Boolean(perfil) &&
+    (nome.trim() !== (perfil!.nome === "Usuário" ? "" : perfil!.nome) ||
+      telefone !== mascararTelefone(perfil!.telefone ?? "") ||
+      endereco.trim() !== (perfil!.endereco ?? "") ||
+      email.trim().toLowerCase() !== perfil!.email.toLowerCase() ||
+      fotoAtualUrl !== (perfil!.fotoPerfilUrl ?? null) ||
+      Boolean(novaFoto));
+
+  function voltarAoPerfil() {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace("/perfil" as any);
+    }
+  }
+
+  async function cancelar() {
+    if (alterado) {
+      const descartar = await confirmar(
+        "Descartar alterações?",
+        "As alterações que você fez ainda não foram salvas.",
+        "Descartar",
+        true,
+      );
+      if (!descartar) return;
+    }
+    voltarAoPerfil();
+  }
+
+  async function irParaLogin() {
+    await supabase.auth.signOut();
+    router.replace("/(auth)/login");
+  }
 
   function limparErro() {
     if (erro) setErro(null);
@@ -86,6 +137,7 @@ export default function EditarPerfil() {
     const resultado = await AuthController.salvarPerfil({
       nome,
       telefone,
+      endereco,
       email,
       emailAtual: perfil.email,
       fotoAtualUrl,
@@ -95,23 +147,23 @@ export default function EditarPerfil() {
     setSalvando(false);
 
     if (!resultado.sucesso) {
+      if (resultado.sessaoExpirada) {
+        avisar("Sessão expirada", resultado.mensagem);
+        irParaLogin();
+        return;
+      }
       setErro(resultado.mensagem || "Não foi possível salvar seu perfil.");
       return;
     }
 
-    // Volta para o perfil (que recarrega ao ganhar foco). O aviso não depende
-    // de botão, pois Alert.alert não exibe nada na versão web.
-    Alert.alert(
+    // Volta para o perfil, que relê os dados do banco ao ganhar foco
+    avisar(
       "Perfil atualizado",
       resultado.emailPendente
         ? `Enviamos um link de confirmação para ${email.trim()} (e, se for exigido, também para o e-mail atual). Seu e-mail só será alterado depois da confirmação.`
         : "Suas informações foram salvas com sucesso.",
     );
-    if (router.canGoBack()) {
-      router.back();
-    } else {
-      router.replace("/perfil" as any);
-    }
+    voltarAoPerfil();
   }
 
   const fotoExibida = novaFoto?.uri ?? fotoAtualUrl;
@@ -122,6 +174,20 @@ export default function EditarPerfil() {
         <HeaderVoltar titulo="Editar Perfil" fallback="/perfil" />
         <View style={s.centro}>
           <ActivityIndicator size="large" color={C.primary} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (sessaoExpirada) {
+    return (
+      <SafeAreaView style={s.container}>
+        <HeaderVoltar titulo="Editar Perfil" fallback="/perfil" />
+        <View style={s.centro}>
+          <ErrorBanner message="Sua sessão expirou. Entre novamente para editar seu perfil." />
+          <Pressable onPress={irParaLogin} hitSlop={8}>
+            <Text style={s.link}>Entrar novamente</Text>
+          </Pressable>
         </View>
       </SafeAreaView>
     );
@@ -143,7 +209,12 @@ export default function EditarPerfil() {
 
   return (
     <SafeAreaView style={s.container}>
-      <HeaderVoltar titulo="Editar Perfil" disabled={salvando} fallback="/perfil" />
+      <HeaderVoltar
+        titulo="Editar Perfil"
+        disabled={salvando}
+        fallback="/perfil"
+        onVoltar={cancelar}
+      />
 
       <KeyboardAvoidingView
         style={s.flex}
@@ -225,6 +296,22 @@ export default function EditarPerfil() {
             />
 
             <Field
+              label="Endereço"
+              icon="home-outline"
+              value={endereco}
+              onChangeText={(v) => {
+                setEndereco(v);
+                limparErro();
+              }}
+              placeholder="Rua, número, bairro e cidade"
+              autoCapitalize="words"
+              autoComplete="street-address"
+              returnKeyType="next"
+              maxLength={200}
+              editable={!salvando}
+            />
+
+            <Field
               label="E-mail"
               icon="mail-outline"
               value={email}
@@ -257,6 +344,11 @@ export default function EditarPerfil() {
                 iconRight="checkmark"
                 onPress={salvar}
                 loading={salvando}
+                disabled={salvando || !alterado}
+              />
+              <SecondaryButton
+                label="Cancelar"
+                onPress={cancelar}
                 disabled={salvando}
               />
             </View>
@@ -321,5 +413,5 @@ const s = StyleSheet.create({
     color: C.textMuted,
     lineHeight: 18,
   },
-  botao: { marginTop: 8 },
+  botao: { marginTop: 8, gap: 12 },
 });
