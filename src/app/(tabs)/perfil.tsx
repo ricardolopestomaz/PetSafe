@@ -3,11 +3,9 @@ import { router, useFocusEffect } from "expo-router";
 import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Animated,
   Easing,
   Image,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -21,6 +19,7 @@ import { PreferenciasTutorDTO, PREFERENCIAS_PADRAO } from "@/@types/auth";
 import {
   CardBadgeContainer,
   Divider,
+  ErrorBanner,
   HighlightCard,
   SquishyPressable,
   StaggerFadeItem,
@@ -31,6 +30,7 @@ import * as AuthController from "@/controller/authController";
 import { DS } from "@/global/themes";
 import { usePerfilTutor } from "@/hooks/use-perfil-tutor";
 import { usePets } from "@/hooks/use-pets";
+import { avisar, confirmar } from "@/lib/avisos";
 import { supabase } from "@/lib/supabaseClient";
 import { styles as home } from "@/styles/homeStyles";
 
@@ -160,7 +160,8 @@ function TituloSecao({
 }
 
 export default function Perfil() {
-  const { perfil, setPerfil, carregando, erro, recarregar } = usePerfilTutor();
+  const { perfil, setPerfil, carregando, erro, sessaoExpirada, recarregar } =
+    usePerfilTutor();
   const {
     pets,
     loading: carregandoPets,
@@ -214,22 +215,20 @@ export default function Perfil() {
       await supabase.auth.signOut();
       router.replace("/(auth)/login");
     } catch {
-      Alert.alert("Erro", "Não foi possível encerrar a sessão.");
+      avisar("Erro", "Não foi possível encerrar a sessão.");
     } finally {
       setSaindo(false);
     }
   }
 
-  function confirmarSaida() {
-    // Alert.alert com botões não aparece na web (react-native-web)
-    if (Platform.OS === "web") {
-      if (globalThis.confirm?.("Deseja realmente sair do PetSafe?")) sair();
-      return;
-    }
-    Alert.alert("Sair da conta", "Deseja realmente sair do PetSafe?", [
-      { text: "Cancelar", style: "cancel" },
-      { text: "Sair", style: "destructive", onPress: sair },
-    ]);
+  async function confirmarSaida() {
+    const ok = await confirmar(
+      "Sair da conta",
+      "Deseja realmente sair do PetSafe?",
+      "Sair",
+      true,
+    );
+    if (ok) sair();
   }
 
   async function alternarPreferencia(
@@ -250,7 +249,7 @@ export default function Perfil() {
       setPerfil((atual) =>
         atual ? { ...atual, preferencias: anteriores } : atual,
       );
-      Alert.alert("Preferências", resultado.mensagem);
+      avisar("Preferências", resultado.mensagem);
     }
   }
 
@@ -263,6 +262,25 @@ export default function Perfil() {
           <ActivityIndicator size="large" color={C.primary} />
         </View>
         <RodapeNav abaAtiva="perfil" />
+      </SafeAreaView>
+    );
+  }
+
+  if (sessaoExpirada) {
+    return (
+      <SafeAreaView style={home.container}>
+        <View style={s.centro}>
+          <View style={home.emptyIconCircle}>
+            <Ionicons name="lock-closed-outline" size={36} color={C.textSubtle} />
+          </View>
+          <Text style={s.estadoTitulo}>Sua sessão expirou</Text>
+          <Text style={home.emptyText}>
+            Por segurança, entre novamente para ver e editar seu perfil.
+          </Text>
+          <SquishyPressable style={s.botaoTentar} onPress={sair} disabled={saindo}>
+            <Text style={s.botaoTentarTexto}>Entrar novamente</Text>
+          </SquishyPressable>
+        </View>
       </SafeAreaView>
     );
   }
@@ -292,6 +310,13 @@ export default function Perfil() {
   const mostrarFoto =
     Boolean(perfil.fotoPerfilUrl) && perfil.fotoPerfilUrl !== fotoComErro;
   const irParaEditar = () => router.push("/conta/editar" as any);
+
+  // Perfil incompleto: campos opcionais de public.usuarios ainda vazios
+  const camposFaltando = [
+    !perfil.telefone && "telefone",
+    !perfil.endereco && "endereço",
+    !perfil.fotoPerfilUrl && "foto",
+  ].filter(Boolean) as string[];
 
   const itensPreferencia: {
     chave: keyof PreferenciasTutorDTO;
@@ -349,6 +374,16 @@ export default function Perfil() {
               )}
             </SquishyPressable>
           </View>
+
+          {/* Falha ao atualizar: mantém os últimos dados carregados e avisa */}
+          {erro ? (
+            <View style={s.erroAtualizacao}>
+              <ErrorBanner message={erro} />
+              <Pressable onPress={recarregar} hitSlop={8}>
+                <Text style={s.link}>Tentar novamente</Text>
+              </Pressable>
+            </View>
+          ) : null}
         </StaggerFadeItem>
 
         <StaggerFadeItem animValue={animCard}>
@@ -385,6 +420,24 @@ export default function Perfil() {
               </CardBadgeContainer>
             </Pressable>
           </HighlightCard>
+
+          {camposFaltando.length > 0 ? (
+            <Pressable
+              onPress={irParaEditar}
+              accessibilityRole="button"
+              accessibilityLabel="Completar perfil"
+              style={({ pressed }) => [s.completar, pressed && s.pressed]}
+            >
+              <Ionicons name="sparkles-outline" size={DS.icon.sm} color={C.text} />
+              <View style={s.completarTextos}>
+                <Text style={s.completarTitulo}>Complete seu perfil</Text>
+                <Text style={s.completarTexto}>
+                  Falta adicionar: {camposFaltando.join(", ")}.
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={C.textSubtle} />
+            </Pressable>
+          ) : null}
         </StaggerFadeItem>
 
         <StaggerFadeItem animValue={animSecoes}>
@@ -410,6 +463,11 @@ export default function Perfil() {
             icone="call-outline"
             rotulo="Telefone"
             valor={perfil.telefone || "Não informado"}
+          />
+          <LinhaInfo
+            icone="home-outline"
+            rotulo="Endereço"
+            valor={perfil.endereco || "Não informado"}
             ultima
           />
 
@@ -601,6 +659,32 @@ const s = StyleSheet.create({
   },
   pressed: { opacity: 0.6 },
   desabilitado: { opacity: 0.5 },
+
+  /* Avisos (erro ao atualizar / perfil incompleto) */
+  erroAtualizacao: { marginTop: -8, marginBottom: 16, gap: 4 },
+  completar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginTop: 16,
+    padding: 16,
+    borderRadius: DS.radius.md,
+    backgroundColor: C.surface,
+    borderWidth: 1,
+    borderColor: C.border,
+  },
+  completarTextos: { flex: 1 },
+  completarTitulo: {
+    fontSize: 14,
+    fontFamily: DS.font.semibold,
+    color: C.text,
+  },
+  completarTexto: {
+    fontSize: 12,
+    fontFamily: DS.font.regular,
+    color: C.textMuted,
+    marginTop: 2,
+  },
 
   /* Card de destaque */
   cardPerfil: { alignItems: "center" },

@@ -49,7 +49,10 @@ export async function criarPet(pet: CriarPetPayload) {
   return data;
 }
 
-// READ - lista os pets do tutor logado
+// READ - lista os pets do tutor logado.
+// O filtro por tutor_id deixa a consulta explícita, mas quem garante o isolamento
+// é a RLS "tutor ve seus pets" (auth.uid() = tutor_id) no banco.
+// Em caso de falha, lança o erro: quem chama decide entre "sem pets" e "erro ao carregar".
 export async function listarMeusPets(): Promise<Pet[]> {
   const {
     data: { user },
@@ -65,7 +68,8 @@ export async function listarMeusPets(): Promise<Pet[]> {
 
   if (error) {
     console.warn("[listarMeusPets]", error.message);
-    return USAR_MOCK ? MOCK_PETS : [];
+    if (USAR_MOCK) return MOCK_PETS;
+    throw new Error(`Não foi possível carregar seus pets (${error.message}).`);
   }
 
   return data ?? [];
