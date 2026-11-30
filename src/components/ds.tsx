@@ -38,7 +38,7 @@ export function Divider({ style }: { style?: StyleProp<ViewStyle> }) {
 }
 
 /**
- * Card de destaque vivo (azul royal) com texto branco de alto contraste.
+ * Card de destaque oficial (Azul profundo #202055) com texto branco de alto contraste.
  * Efeito 3D tilt: na web acompanha o mouse; no mobile reage ao toque (onPressIn/onPressOut).
  * Usar no máximo 1–2 por tela.
  */
@@ -201,7 +201,7 @@ export function TiltCard({
 }
 
 /**
- * Card de destaque vivo (azul royal profundo) com texto branco de alto contraste.
+ * Card de destaque oficial (Azul profundo #202055) com texto branco de alto contraste.
  * Efeito 3D tilt na Web e Mobile.
  */
 export function HighlightCard(props: TiltCardProps) {
@@ -233,7 +233,7 @@ type ButtonProps = {
 };
 
 /**
- * Botão Primário Vivo (Índigo/Violeta vibrante com LinearGradient, sem cor preta).
+ * Botão Primário Oficial (Azul profundo #202055 com LinearGradient).
  * Física "Squishy" elástica com Animated.spring no toque/clique (scale: 0.95),
  * pulso contínuo e sutil na sombra e reação dinâmica no ícone ao passar o mouse.
  */
@@ -807,7 +807,7 @@ export function FeaturePanel({
         <View style={styles.panelFooter}>
           <View style={styles.starsRow}>
             {[1, 2, 3, 4, 5].map((star) => (
-              <Ionicons key={star} name="star" size={13} color="#F59E0B" />
+              <Ionicons key={star} name="star" size={13} color={C.accent} />
             ))}
           </View>
           <Text style={styles.panelFooterText}>{footer}</Text>
@@ -901,9 +901,9 @@ const styles = StyleSheet.create({
     borderRadius: DS.radius.xl,
     backgroundColor: C.card,
     ...(Platform.OS === "web"
-      ? ({ boxShadow: "0 10px 24px rgba(30, 58, 138, 0.25)" } as any)
+      ? ({ boxShadow: "0 10px 24px rgba(32, 32, 85, 0.28)" } as any)
       : {
-          shadowColor: "#1E3A8A",
+          shadowColor: C.brand,
           shadowOffset: { width: 0, height: 10 },
         }),
   },
@@ -950,7 +950,7 @@ const styles = StyleSheet.create({
     borderRadius: DS.radius.md,
     position: "relative",
     ...(Platform.OS === "web"
-      ? ({ boxShadow: "0 6px 16px rgba(79, 70, 229, 0.35)" } as any)
+      ? ({ boxShadow: "0 6px 16px rgba(32, 32, 85, 0.30)" } as any)
       : {
           shadowColor: C.primaryShadow,
           shadowOffset: { width: 0, height: 6 },
@@ -964,9 +964,9 @@ const styles = StyleSheet.create({
     borderRadius: DS.radius.md,
     backgroundColor: "transparent",
     ...(Platform.OS === "web"
-      ? ({ boxShadow: "0 8px 22px rgba(124, 58, 237, 0.45)" } as any)
+      ? ({ boxShadow: "0 8px 22px rgba(32, 32, 85, 0.38)" } as any)
       : {
-          shadowColor: "#7C3AED",
+          shadowColor: C.primaryShadow,
           shadowOffset: { width: 0, height: 8 },
           shadowOpacity: 0.45,
           shadowRadius: 16,

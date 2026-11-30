@@ -15,6 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ErrorBanner, Field, PrimaryButton } from "@/components/ds";
 import { PetIconBySpecies } from "@/components/PetIcons";
+import { PetSafeLogo } from "@/components/PetSafeLogo";
 import ContatoDoTutor from "@/features/medalhas/components/ContatoDoTutor";
 import FalhaAoCarregar from "@/features/medalhas/components/FalhaAoCarregar";
 import { mensagemParaOTutor } from "@/features/medalhas/domain/contato";
@@ -63,6 +64,7 @@ export default function PaginaPublicaDaMedalha() {
       <SafeAreaView style={[s.tela, s.centro, { padding: 24 }]}>
         <Stack.Screen options={{ title: "Medalha não encontrada | PetSafe" }} />
         <View style={[s.colunaEstreita, s.vazio]}>
+          <PetSafeLogo size="sm" style={{ marginBottom: 16 }} />
           <Ionicons name="paw-outline" size={44} color={C.textSubtle} />
           <Text style={s.vazioTitulo} accessibilityRole="header">
             Medalha não encontrada
@@ -98,6 +100,7 @@ function PetEncontrado({ dados }: { dados: PetPublico }) {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView contentContainerStyle={s.conteudo} keyboardShouldPersistTaps="handled">
+          <PetSafeLogo size="sm" style={{ marginBottom: 16 }} />
           {/* CARTÃO DO PET */}
           <View style={s.cartao}>
             <View style={s.foto}>

@@ -75,7 +75,7 @@ export function generateLeafletHtml({
       width: 36px;
       height: 36px;
       border-radius: 50%;
-      background: #1D1E64;
+      background: #202055;
       border: 3px solid #FFFFFF;
       box-shadow: 0 4px 10px rgba(0,0,0,0.35);
       display: flex;
@@ -89,15 +89,15 @@ export function generateLeafletHtml({
       height: 0;
       border-left: 6px solid transparent;
       border-right: 6px solid transparent;
-      border-top: 8px solid #1D1E64;
+      border-top: 8px solid #202055;
       margin-top: -1px;
     }
 
     /* Estilo do Marcador Mais Recente */
     .pin-container.is-latest .pin-circle {
       background: #FFB101;
-      border-color: #1D1E64;
-      color: #1D1E64;
+      border-color: #202055;
+      color: #202055;
       width: 42px;
       height: 42px;
     }
@@ -127,7 +127,7 @@ export function generateLeafletHtml({
     .badge-ordem {
       position: absolute;
       top: -12px;
-      background: #1D1E64;
+      background: #202055;
       color: #FFFFFF;
       font-size: 10px;
       font-weight: 700;
@@ -139,8 +139,8 @@ export function generateLeafletHtml({
     }
     .pin-container.is-latest .badge-ordem {
       background: #FFB101;
-      color: #1D1E64;
-      border-color: #1D1E64;
+      color: #202055;
+      border-color: #202055;
       font-weight: 800;
     }
 
@@ -169,8 +169,8 @@ export function generateLeafletHtml({
       font-size: 11px;
       font-weight: 700;
       margin-bottom: 6px;
-      background: #EEF2FF;
-      color: #1D1E64;
+      background: #F0F0F8;
+      color: #202055;
     }
     .popup-badge.latest {
       background: #FEF3C7;
@@ -179,7 +179,7 @@ export function generateLeafletHtml({
     .popup-pet {
       font-size: 15px;
       font-weight: 700;
-      color: #1D1E64;
+      color: #202055;
       margin: 0 0 2px 0;
     }
     .popup-time {
@@ -201,7 +201,7 @@ export function generateLeafletHtml({
     .popup-btn-rota {
       display: block;
       text-align: center;
-      background: #1D1E64;
+      background: #202055;
       color: #FFFFFF !important;
       text-decoration: none;
       font-weight: 600;
@@ -369,7 +369,7 @@ export function generateLeafletHtml({
     let polyline = null;
     if (mostrarTrajeto && latlngs.length > 1) {
       polyline = L.polyline(latlngs, {
-        color: '#1D1E64',
+        color: '#202055',
         weight: 3.5,
         opacity: 0.75,
         dashArray: '8, 8',
@@ -430,7 +430,7 @@ export function generateLeafletHtml({
         const userCoord = [uLat, uLng];
         L.circleMarker(userCoord, {
           radius: 8,
-          fillColor: '#3B82F6',
+          fillColor: '#2D2D72',
           color: '#FFFFFF',
           weight: 3,
           fillOpacity: 1
