@@ -4,13 +4,18 @@ import {
   Octicons
 } from "@expo/vector-icons";
 
-import { router } from "expo-router";
-
-import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import {
+  assinarConversasTutor,
+  contarNaoLidasTutor,
+} from "@/features/chat/services/chatService";
 import { COLORS, DS } from "@/global/themes";
+import { supabase } from "@/lib/supabaseClient";
 
 // Abas disponíveis no rodapé
 export type RodapeAba = "home" | "scanner" | "mapa" | "chat" | "perfil";
@@ -25,6 +30,43 @@ export default function RodapeNav({
   onSelecionarAba,
 }: RodapeNavProps) {
   const insets = useSafeAreaInsets();
+  const [naoLidasChat, setNaoLidasChat] = useState(0);
+
+  const atualizarNaoLidas = useCallback(async () => {
+    try {
+      const total = await contarNaoLidasTutor();
+      setNaoLidasChat(total);
+    } catch {
+      // Badge de não lidas não deve impedir a renderização ou navegação
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      atualizarNaoLidas();
+    }, [atualizarNaoLidas]),
+  );
+
+  useEffect(() => {
+    let cancelar = () => {};
+    let ativo = true;
+
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        const uid = data.session?.user?.id;
+        if (!ativo || !uid) return;
+        cancelar = assinarConversasTutor(uid, () => {
+          atualizarNaoLidas();
+        });
+      })
+      .catch(() => {});
+
+    return () => {
+      ativo = false;
+      cancelar();
+    };
+  }, [atualizarNaoLidas]);
 
   const paddingBottomCalculado = Math.max(insets.bottom, 10);
 
@@ -130,17 +172,30 @@ export default function RodapeNav({
       <TouchableOpacity
         style={styles.itemRodape}
         onPress={() => navegar("chat")}
-        accessibilityLabel="Mensagens"
+        accessibilityLabel={
+          naoLidasChat > 0
+            ? `Mensagens, ${naoLidasChat} não lida(s)`
+            : "Mensagens"
+        }
         accessibilityRole="tab"
         accessibilityState={{
           selected: abaAtiva === "chat",
         }}
       >
-        <Ionicons
-          name="chatbubbles-outline"
-          size={20}
-          color={abaAtiva === "chat" ? COLORS.yellow : COLORS.cinzaclaro}
-        />
+        <View style={styles.iconeComBadge}>
+          <Ionicons
+            name="chatbubbles-outline"
+            size={20}
+            color={abaAtiva === "chat" ? COLORS.yellow : COLORS.cinzaclaro}
+          />
+          {naoLidasChat > 0 ? (
+            <View style={styles.badgeChat}>
+              <Text style={styles.badgeChatTexto}>
+                {naoLidasChat > 9 ? "9+" : naoLidasChat}
+              </Text>
+            </View>
+          ) : null}
+        </View>
 
         {abaAtiva === "chat" && <View style={styles.tracoAtivo} />}
       </TouchableOpacity>
@@ -184,6 +239,33 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 12,
     position: "relative",
+  },
+
+  iconeComBadge: {
+    position: "relative",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  badgeChat: {
+    position: "absolute",
+    top: -6,
+    right: -9,
+    minWidth: 16,
+    height: 16,
+    paddingHorizontal: 3,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: COLORS.blue,
+    borderWidth: 1.5,
+    borderColor: DS.colors.bg,
+  },
+
+  badgeChatTexto: {
+    fontSize: 9,
+    fontFamily: DS.font.bold,
+    color: COLORS.white,
   },
 
   tracoAtivo: {

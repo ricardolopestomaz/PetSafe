@@ -1,4 +1,4 @@
-import type { Medalha, PetPublico } from '@/features/medalhas/types';
+import type { FichaMedicaPublica, Medalha, PetPublico } from '@/features/medalhas/types';
 
 /* Representação dos dados como o banco (Supabase/PostgREST) devolve.
  * O sufixo NaApi marca que o valor ainda está no formato do transporte.
@@ -13,6 +13,19 @@ export type MedalhaNaApi = {
   data_ativacao: string | null;
 };
 
+export type FichaMedicaPublicaNaApi = {
+  peso_kg: number | string | null;
+  castrado: boolean | null;
+  tipo_sanguineo: string | null;
+  microchip: string | null;
+  alergias: string | null;
+  doencas_cronicas: string | null;
+  medicamentos_uso: string | null;
+  veterinario_nome: string | null;
+  veterinario_telefone: string | null;
+  observacoes_medicas: string | null;
+};
+
 export type PetPublicoNaApi = {
   codigo: string;
   pet: {
@@ -25,6 +38,7 @@ export type PetPublicoNaApi = {
   };
   tutor: { primeiro_nome: string | null; telefone: string | null };
   contatos: { nome: string; telefone: string }[];
+  ficha_medica?: FichaMedicaPublicaNaApi | null;
 };
 
 /** A resposta chegou, mas não tem a forma que o contrato promete. */
@@ -59,9 +73,65 @@ function textoOuNulo(obj: Record<string, unknown>, chave: string, caminho: strin
   return valor.trim() === '' ? null : valor;
 }
 
+function numeroOuNulo(obj: Record<string, unknown>, chave: string, caminho: string): number | null {
+  const valor = obj[chave];
+  if (valor === null || valor === undefined) return null;
+  if (typeof valor === 'number') {
+    if (!Number.isFinite(valor)) {
+      throw new ErroDeContrato(`${caminho}.${chave}`, 'esperava número finito');
+    }
+    return valor;
+  }
+  if (typeof valor === 'string') {
+    const limpo = valor.trim();
+    if (limpo === '') return null;
+    const n = Number(limpo);
+    if (!Number.isFinite(n)) {
+      throw new ErroDeContrato(`${caminho}.${chave}`, 'esperava número válido');
+    }
+    return n;
+  }
+  throw new ErroDeContrato(`${caminho}.${chave}`, 'esperava número ou null');
+}
+
+function booleanoOuNulo(
+  obj: Record<string, unknown>,
+  chave: string,
+  caminho: string,
+): boolean | null {
+  const valor = obj[chave];
+  if (valor === null || valor === undefined) return null;
+  if (typeof valor !== 'boolean') {
+    throw new ErroDeContrato(`${caminho}.${chave}`, 'esperava booleano ou null');
+  }
+  return valor;
+}
+
 function objeto(valor: unknown, caminho: string): Record<string, unknown> {
   if (!ehObjeto(valor)) throw new ErroDeContrato(caminho, 'esperava um objeto');
   return valor;
+}
+
+function lerFichaMedicaPublica(dado: unknown): FichaMedicaPublica | null {
+  if (dado === null || dado === undefined) return null;
+  const caminho = 'resposta.ficha_medica';
+  const obj = objeto(dado, caminho);
+
+  const ficha: FichaMedicaPublica = {
+    pesoKg: numeroOuNulo(obj, 'peso_kg', caminho),
+    castrado: booleanoOuNulo(obj, 'castrado', caminho),
+    tipoSanguineo: textoOuNulo(obj, 'tipo_sanguineo', caminho),
+    microchip: textoOuNulo(obj, 'microchip', caminho),
+    alergias: textoOuNulo(obj, 'alergias', caminho),
+    doencasCronicas: textoOuNulo(obj, 'doencas_cronicas', caminho),
+    medicamentosUso: textoOuNulo(obj, 'medicamentos_uso', caminho),
+    veterinarioNome: textoOuNulo(obj, 'veterinario_nome', caminho),
+    veterinarioTelefone: textoOuNulo(obj, 'veterinario_telefone', caminho),
+    observacoesMedicas: textoOuNulo(obj, 'observacoes_medicas', caminho),
+  };
+
+  const temAlgumValor = Object.values(ficha).some((v) => v !== null);
+  return temAlgumValor ? ficha : null;
 }
 
 /** Converte a linha de public.medalhas (ou o retorno de vincular_medalha). */
@@ -111,6 +181,7 @@ export function lerPetPublico(dado: unknown): PetPublico | null {
       telefone: textoOuNulo(tutor, 'telefone', 'resposta.tutor'),
     },
     contatosDeEmergencia,
+    fichaMedica: lerFichaMedicaPublica(obj.ficha_medica),
   };
 }
 

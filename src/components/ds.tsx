@@ -663,24 +663,43 @@ type FieldProps = TextInputProps & {
   labelRight?: ReactNode;
 };
 
-/** Input arredondado com foco grafite. */
+/** Input arredondado com foco grafite (suporta single-line e multiline). */
 export function Field({ label, icon, rightSlot, labelRight, style, onFocus, onBlur, ...rest }: FieldProps) {
   const [focused, setFocused] = useState(false);
+  const isMultiline = Boolean(rest.multiline);
   return (
     <View style={styles.field}>
       <View style={styles.labelRow}>
         <Text style={styles.label}>{label}</Text>
         {labelRight}
       </View>
-      <View style={[styles.inputBox, webTransition, focused && styles.inputBoxFocused]}>
+      <View
+        style={[
+          styles.inputBox,
+          isMultiline && styles.inputBoxMultiline,
+          webTransition,
+          focused && styles.inputBoxFocused,
+        ]}
+      >
         {icon ? (
-          <Ionicons name={icon} size={DS.icon.sm} color={focused ? C.text : C.textSubtle} />
+          <Ionicons
+            name={icon}
+            size={DS.icon.sm}
+            color={focused ? C.text : C.textSubtle}
+            style={isMultiline ? styles.inputIconMultiline : undefined}
+          />
         ) : null}
         <TextInput
           {...rest}
+          textAlignVertical={isMultiline ? "top" : rest.textAlignVertical}
           placeholderTextColor={C.textSubtle}
           selectionColor={C.text}
-          style={[styles.input, Platform.OS === "web" && ({ outlineStyle: "none" } as any), style]}
+          style={[
+            styles.input,
+            isMultiline && styles.inputMultiline,
+            Platform.OS === "web" && ({ outlineStyle: "none" } as any),
+            style,
+          ]}
           onFocus={(e) => {
             setFocused(true);
             onFocus?.(e);
@@ -1030,8 +1049,23 @@ const styles = StyleSheet.create({
     borderColor: C.border,
     backgroundColor: C.field,
   },
+  inputBoxMultiline: {
+    height: undefined,
+    minHeight: 112,
+    alignItems: "flex-start",
+    paddingVertical: 14,
+  },
+  inputIconMultiline: {
+    marginTop: 2,
+  },
   inputBoxFocused: { borderColor: C.ring },
   input: { flex: 1, fontSize: 14, fontFamily: DS.font.regular, color: C.text },
+  inputMultiline: {
+    minHeight: 84,
+    lineHeight: 20,
+    paddingTop: 0,
+    paddingBottom: 0,
+  },
 
   errorBanner: {
     flexDirection: "row",
