@@ -1,8 +1,8 @@
 export const COLORS = {
-  roxoclaro: "#8B8BAD",
-  amareloclaro: "#F3CE7B",
+  roxoclaro: "#7E7EA8",
+  amareloclaro: "#FFD266",
   yellow: "#FFB101",
-  blue: "#1D1E64",
+  blue: "#202055",
   white: "#FFFFFF",
   gray: "#EEEEEE",
   black: "#000000",
@@ -11,9 +11,9 @@ export const COLORS = {
 };
 
 /**
- * Design System PetSafe — Light Mode acolhedor com cards de destaque pretos.
- * Regra: fundo off-white, textos grafite, no máximo 1–2 cards pretos por tela,
- * o resto em seções abertas separadas por espaço e divisores hairline.
+ * Design System PetSafe — Identidade Visual Oficial (#202055 Azul profundo + #FFB101 Âmbar).
+ * Regra: fundo off-white acolhedor, textos grafite, destaques em Azul profundo (#202055)
+ * e acentos em Âmbar (#FFB101), preservando contraste máximo e seções abertas.
  */
 export const DS = {
   colors: {
@@ -26,24 +26,24 @@ export const DS = {
     textSubtle: "#94A3B8",
     divider: "#E2E8F0",
     border: "#E2E8F0",
-    ring: "#18181B",
+    ring: "#202055",
 
-    // Card de destaque vivo (azul royal profundo) — texto branco, contraste padrão AAA (≥ 7:1)
-    card: "#1D4ED8",
-    cardGradient: ["#1D4ED8", "#1E40AF"] as [string, string],
-    cardAlt: "rgba(255, 255, 255, 0.2)",
-    cardBorder: "rgba(255, 255, 255, 0.28)",
+    // Card de destaque oficial (Azul profundo #202055) — texto branco, contraste padrão AAA (≥ 7:1)
+    card: "#202055",
+    cardGradient: ["#202055", "#15153D"] as [string, string],
+    cardAlt: "rgba(255, 255, 255, 0.14)",
+    cardBorder: "rgba(255, 255, 255, 0.22)",
     cardText: "#FFFFFF",
-    cardTextMuted: "rgba(255, 255, 255, 0.92)",
+    cardTextMuted: "rgba(255, 255, 255, 0.88)",
     cardSubtle: "#F1F5F9",
-    cardBadgeBg: "rgba(255, 255, 255, 0.2)",
-    cardBadgeBorder: "rgba(255, 255, 255, 0.28)",
+    cardBadgeBg: "rgba(255, 255, 255, 0.16)",
+    cardBadgeBorder: "rgba(255, 255, 255, 0.24)",
 
-    // Ações principais (Índigo/Violeta vibrante e acolhedor, sem cor preta)
-    primary: "#4F46E5",
-    primaryGradient: ["#4F46E5", "#7C3AED"] as [string, string],
-    primaryGradientHover: ["#4338CA", "#6D28D9"] as [string, string],
-    primaryShadow: "#4F46E5",
+    // Ações principais (Azul profundo #202055 com profundidade sutil)
+    primary: "#202055",
+    primaryGradient: ["#202055", "#2D2D72"] as [string, string],
+    primaryGradientHover: ["#171742", "#202055"] as [string, string],
+    primaryShadow: "#202055",
     primaryText: "#FFFFFF",
     accent: COLORS.yellow,
     brand: COLORS.blue,

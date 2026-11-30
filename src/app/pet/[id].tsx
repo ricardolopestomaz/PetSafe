@@ -497,9 +497,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 5,
     borderRadius: 14,
-    backgroundColor: "rgba(29, 30, 100, 0.12)",
+    backgroundColor: "rgba(32, 32, 85, 0.12)",
     borderWidth: 1,
-    borderColor: "rgba(29, 30, 100, 0.22)",
+    borderColor: "rgba(32, 32, 85, 0.22)",
   },
   tagTexto: {
     fontSize: 12,

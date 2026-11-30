@@ -59,12 +59,12 @@ export function configurarApresentacao() {
     Notifications.setNotificationChannelAsync("lembretes", {
       name: "Lembretes de saúde",
       importance: Notifications.AndroidImportance.HIGH,
-      lightColor: "#4F46E5",
+      lightColor: "#FFB101",
     }).catch(() => {});
     Notifications.setNotificationChannelAsync("alertas", {
       name: "Leituras da medalha",
       importance: Notifications.AndroidImportance.MAX,
-      lightColor: "#4F46E5",
+      lightColor: "#FFB101",
     }).catch(() => {});
   }
 }

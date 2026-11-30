@@ -96,7 +96,7 @@ export default function Onboarding() {
 
         {/* Card Inferior Mobile */}
         <View style={style.card}>
-          {/* Logo Original de Texto sem Ícone ao Lado */}
+          {/* Assinatura oficial PetSafe */}
           <PetSafeLogo size="md" style={style.logoMargin} />
 
           {/* Indicadores de Slide */}
@@ -143,7 +143,7 @@ export default function Onboarding() {
 const style = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FEB101",
+    backgroundColor: COLORS.yellow,
   },
   image: {
     position: "absolute",

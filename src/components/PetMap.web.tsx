@@ -480,7 +480,7 @@ export default function PetMapWeb({
                   >
                     {isAtivo ? (
                       <LinearGradient
-                        colors={["#1D4ED8", "#1E40AF"]}
+                        colors={DS.colors.cardGradient}
                         start={{ x: 0, y: 0 }}
                         end={{ x: 1, y: 1 }}
                         style={styles.cardScanInner}
@@ -685,7 +685,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    backgroundColor: "#EEF2FF",
+    backgroundColor: "#F0F0F8",
     paddingVertical: 6,
     borderRadius: 8,
   },
@@ -698,7 +698,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 8,
-    backgroundColor: "#EEF2FF",
+    backgroundColor: "#F0F0F8",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -708,7 +708,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   cardScanOuterAtivo: {
-    shadowColor: "#1D4ED8",
+    shadowColor: COLORS.blue,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,
