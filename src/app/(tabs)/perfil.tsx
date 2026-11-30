@@ -1,3 +1,4 @@
+
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { ReactNode, useCallback, useEffect, useRef, useState } from "react";
@@ -9,13 +10,11 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { PreferenciasTutorDTO, PREFERENCIAS_PADRAO } from "@/@types/auth";
 import {
   CardBadgeContainer,
   Divider,
@@ -26,12 +25,11 @@ import {
 } from "@/components/ds";
 import PetCard from "@/components/PetCard";
 import RodapeNav from "@/components/RodapeNav";
-import * as AuthController from "@/controller/authController";
 import { DS } from "@/global/themes";
 import { usePerfilTutor } from "@/hooks/use-perfil-tutor";
 import { usePets } from "@/hooks/use-pets";
 import { avisar, confirmar } from "@/lib/avisos";
-import { supabase } from "@/lib/supabaseClient";
+import { sairDaConta } from "@/services/notificacoesAparelho";
 import { styles as home } from "@/styles/homeStyles";
 
 const C = DS.colors;
@@ -118,6 +116,7 @@ function LinhaInfo({
       </Pressable>
     );
   }
+
   return <View style={[s.linha, ultima && s.linhaUltima]}>{conteudo}</View>;
 }
 
@@ -160,8 +159,14 @@ function TituloSecao({
 }
 
 export default function Perfil() {
-  const { perfil, setPerfil, carregando, erro, sessaoExpirada, recarregar } =
-    usePerfilTutor();
+  const {
+    perfil,
+    carregando,
+    erro,
+    sessaoExpirada,
+    recarregar,
+  } = usePerfilTutor();
+
   const {
     pets,
     loading: carregandoPets,
@@ -170,13 +175,11 @@ export default function Perfil() {
   } = usePets();
 
   const [saindo, setSaindo] = useState(false);
-  // Guarda a URL que falhou ao carregar; uma foto nova (outra URL) volta a ser exibida
   const [fotoComErro, setFotoComErro] = useState<string | null>(null);
-  const [salvandoPreferencia, setSalvandoPreferencia] =
-    useState<keyof PreferenciasTutorDTO | null>(null);
 
-  // usePets já carrega ao montar; nos focos seguintes (ex.: voltando de /pet/novo) recarrega
+  // usePets já carrega ao montar; nos focos seguintes recarrega.
   const primeiroFoco = useRef(true);
+
   useFocusEffect(
     useCallback(() => {
       if (primeiroFoco.current) {
@@ -187,14 +190,16 @@ export default function Perfil() {
     }, [recarregarPets]),
   );
 
-  // Entrada em cascata, como na Home
+  // Entrada em cascata, como na Home.
   const [animTopo] = useState(() => new Animated.Value(0));
   const [animCard] = useState(() => new Animated.Value(0));
   const [animSecoes] = useState(() => new Animated.Value(0));
+
   const pronto = !carregando && Boolean(perfil);
 
   useEffect(() => {
     if (!pronto) return;
+
     const anim = (valor: Animated.Value, duracao: number) =>
       Animated.timing(valor, {
         toValue: 1,
@@ -202,6 +207,7 @@ export default function Perfil() {
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       });
+
     Animated.stagger(100, [
       anim(animTopo, 380),
       anim(animCard, 400),
@@ -212,7 +218,10 @@ export default function Perfil() {
   async function sair() {
     try {
       setSaindo(true);
-      await supabase.auth.signOut();
+
+      // Também desliga os avisos deste aparelho para esta conta.
+      await sairDaConta();
+
       router.replace("/(auth)/login");
     } catch {
       avisar("Erro", "Não foi possível encerrar a sessão.");
@@ -228,29 +237,8 @@ export default function Perfil() {
       "Sair",
       true,
     );
+
     if (ok) sair();
-  }
-
-  async function alternarPreferencia(
-    chave: keyof PreferenciasTutorDTO,
-    valor: boolean,
-  ) {
-    if (!perfil) return;
-    const anteriores = perfil.preferencias ?? PREFERENCIAS_PADRAO;
-    const novas = { ...anteriores, [chave]: valor };
-
-    // Atualização otimista; desfaz se o Supabase recusar
-    setPerfil({ ...perfil, preferencias: novas });
-    setSalvandoPreferencia(chave);
-    const resultado = await AuthController.salvarPreferencias(novas);
-    setSalvandoPreferencia(null);
-
-    if (!resultado.sucesso) {
-      setPerfil((atual) =>
-        atual ? { ...atual, preferencias: anteriores } : atual,
-      );
-      avisar("Preferências", resultado.mensagem);
-    }
   }
 
   /* ----------------------------- Estados ----------------------------- */
@@ -271,13 +259,21 @@ export default function Perfil() {
       <SafeAreaView style={home.container}>
         <View style={s.centro}>
           <View style={home.emptyIconCircle}>
-            <Ionicons name="lock-closed-outline" size={36} color={C.textSubtle} />
+            <Ionicons
+              name="lock-closed-outline"
+              size={36}
+              color={C.textSubtle}
+            />
           </View>
           <Text style={s.estadoTitulo}>Sua sessão expirou</Text>
           <Text style={home.emptyText}>
             Por segurança, entre novamente para ver e editar seu perfil.
           </Text>
-          <SquishyPressable style={s.botaoTentar} onPress={sair} disabled={saindo}>
+          <SquishyPressable
+            style={s.botaoTentar}
+            onPress={sair}
+            disabled={saindo}
+          >
             <Text style={s.botaoTentarTexto}>Entrar novamente</Text>
           </SquishyPressable>
         </View>
@@ -290,9 +286,15 @@ export default function Perfil() {
       <SafeAreaView style={home.container}>
         <View style={s.centro}>
           <View style={home.emptyIconCircle}>
-            <Ionicons name="cloud-offline-outline" size={36} color={C.textSubtle} />
+            <Ionicons
+              name="cloud-offline-outline"
+              size={36}
+              color={C.textSubtle}
+            />
           </View>
-          <Text style={s.estadoTitulo}>Não foi possível carregar seu perfil</Text>
+          <Text style={s.estadoTitulo}>
+            Não foi possível carregar seu perfil
+          </Text>
           <Text style={home.emptyText}>
             {erro || "Verifique sua conexão e tente novamente."}
           </Text>
@@ -305,44 +307,20 @@ export default function Perfil() {
     );
   }
 
-  const preferencias = perfil.preferencias ?? PREFERENCIAS_PADRAO;
   const inicial = perfil.nome.trim().charAt(0).toUpperCase() || "U";
+
   const mostrarFoto =
-    Boolean(perfil.fotoPerfilUrl) && perfil.fotoPerfilUrl !== fotoComErro;
+    Boolean(perfil.fotoPerfilUrl) &&
+    perfil.fotoPerfilUrl !== fotoComErro;
+
   const irParaEditar = () => router.push("/conta/editar" as any);
 
-  // Perfil incompleto: campos opcionais de public.usuarios ainda vazios
+  // Perfil incompleto: campos opcionais de public.usuarios ainda vazios.
   const camposFaltando = [
     !perfil.telefone && "telefone",
     !perfil.endereco && "endereço",
     !perfil.fotoPerfilUrl && "foto",
   ].filter(Boolean) as string[];
-
-  const itensPreferencia: {
-    chave: keyof PreferenciasTutorDTO;
-    icone: keyof typeof Ionicons.glyphMap;
-    rotulo: string;
-    detalhe: string;
-  }[] = [
-    {
-      chave: "alertaEscaneamentoPush",
-      icone: "notifications-outline",
-      rotulo: "Alertas no celular",
-      detalhe: "Aviso quando a medalha de um pet for escaneada.",
-    },
-    {
-      chave: "alertaEscaneamentoEmail",
-      icone: "mail-outline",
-      rotulo: "Alertas por e-mail",
-      detalhe: "Resumo das leituras da medalha no seu e-mail.",
-    },
-    {
-      chave: "novidadesPetSafe",
-      icone: "megaphone-outline",
-      rotulo: "Novidades e dicas",
-      detalhe: "Comunicados do PetSafe sobre cuidados e recursos.",
-    },
-  ];
 
   return (
     <SafeAreaView style={home.container}>
@@ -359,6 +337,7 @@ export default function Perfil() {
                 Meu Perfil
               </Text>
             </View>
+
             <SquishyPressable
               onPress={irParaEditar}
               hitSlop={8}
@@ -368,14 +347,17 @@ export default function Perfil() {
               {({ iconStyle }) => (
                 <View style={home.botaoSair}>
                   <Animated.View style={iconStyle}>
-                    <Ionicons name="create-outline" size={DS.icon.md} color={C.text} />
+                    <Ionicons
+                      name="create-outline"
+                      size={DS.icon.md}
+                      color={C.text}
+                    />
                   </Animated.View>
                 </View>
               )}
             </SquishyPressable>
           </View>
 
-          {/* Falha ao atualizar: mantém os últimos dados carregados e avisa */}
           {erro ? (
             <View style={s.erroAtualizacao}>
               <ErrorBanner message={erro} />
@@ -387,23 +369,26 @@ export default function Perfil() {
         </StaggerFadeItem>
 
         <StaggerFadeItem animValue={animCard}>
-          {/* Único card de destaque da tela */}
           <HighlightCard contentStyle={s.cardPerfil} padding={28}>
             <View style={s.avatar}>
               {mostrarFoto ? (
                 <Image
                   source={{ uri: perfil.fotoPerfilUrl }}
                   style={s.avatarFoto}
-                  onError={() => setFotoComErro(perfil.fotoPerfilUrl ?? null)}
+                  onError={() =>
+                    setFotoComErro(perfil.fotoPerfilUrl ?? null)
+                  }
                   accessibilityLabel="Foto de perfil"
                 />
               ) : (
                 <Text style={s.avatarInicial}>{inicial}</Text>
               )}
             </View>
+
             <Text style={s.cardNome} numberOfLines={1}>
               {perfil.nome}
             </Text>
+
             <Text style={s.cardEmail} numberOfLines={1}>
               {perfil.email}
             </Text>
@@ -415,7 +400,11 @@ export default function Perfil() {
               style={({ pressed }) => pressed && s.pressed}
             >
               <CardBadgeContainer style={s.cardBotao}>
-                <Ionicons name="create-outline" size={14} color={C.cardText} />
+                <Ionicons
+                  name="create-outline"
+                  size={14}
+                  color={C.cardText}
+                />
                 <Text style={s.cardBotaoTexto}>Editar perfil</Text>
               </CardBadgeContainer>
             </Pressable>
@@ -426,16 +415,27 @@ export default function Perfil() {
               onPress={irParaEditar}
               accessibilityRole="button"
               accessibilityLabel="Completar perfil"
-              style={({ pressed }) => [s.completar, pressed && s.pressed]}
+              style={({ pressed }) => [
+                s.completar,
+                pressed && s.pressed,
+              ]}
             >
-              <Ionicons name="sparkles-outline" size={DS.icon.sm} color={C.text} />
+              <Ionicons
+                name="sparkles-outline"
+                size={DS.icon.sm}
+                color={C.text}
+              />
               <View style={s.completarTextos}>
                 <Text style={s.completarTitulo}>Complete seu perfil</Text>
                 <Text style={s.completarTexto}>
                   Falta adicionar: {camposFaltando.join(", ")}.
                 </Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color={C.textSubtle} />
+              <Ionicons
+                name="chevron-forward"
+                size={18}
+                color={C.textSubtle}
+              />
             </Pressable>
           ) : null}
         </StaggerFadeItem>
@@ -448,7 +448,13 @@ export default function Perfil() {
             iconeAcao="create-outline"
             onAcao={irParaEditar}
           />
-          <LinhaInfo icone="person-outline" rotulo="Nome completo" valor={perfil.nome} />
+
+          <LinhaInfo
+            icone="person-outline"
+            rotulo="Nome completo"
+            valor={perfil.nome}
+          />
+
           <LinhaInfo
             icone="mail-outline"
             rotulo="E-mail"
@@ -459,11 +465,13 @@ export default function Perfil() {
                 : undefined
             }
           />
+
           <LinhaInfo
             icone="call-outline"
             rotulo="Telefone"
             valor={perfil.telefone || "Não informado"}
           />
+
           <LinhaInfo
             icone="home-outline"
             rotulo="Endereço"
@@ -478,6 +486,7 @@ export default function Perfil() {
             iconeAcao="add"
             onAcao={() => router.push("/pet/novo" as any)}
           />
+
           {carregandoPets ? (
             <View style={home.loading}>
               {[0, 1].map((i) => (
@@ -492,7 +501,9 @@ export default function Perfil() {
             </View>
           ) : erroPets ? (
             <View style={s.avisoPets}>
-              <Text style={home.emptyText}>Não foi possível carregar seus pets.</Text>
+              <Text style={home.emptyText}>
+                Não foi possível carregar seus pets.
+              </Text>
               <Pressable onPress={recarregarPets} hitSlop={8}>
                 <Text style={s.link}>Tentar novamente</Text>
               </Pressable>
@@ -500,9 +511,15 @@ export default function Perfil() {
           ) : pets.length === 0 ? (
             <View style={s.avisoPets}>
               <View style={home.emptyIconCircle}>
-                <Ionicons name="paw-outline" size={36} color={C.textSubtle} />
+                <Ionicons
+                  name="paw-outline"
+                  size={36}
+                  color={C.textSubtle}
+                />
               </View>
-              <Text style={home.emptyText}>Nenhum pet cadastrado ainda.</Text>
+              <Text style={home.emptyText}>
+                Nenhum pet cadastrado ainda.
+              </Text>
             </View>
           ) : (
             pets.map((pet) => (
@@ -516,6 +533,7 @@ export default function Perfil() {
 
           {/* D. SEGURANÇA DA CONTA */}
           <TituloSecao titulo="Segurança da conta" />
+
           <LinhaInfo
             icone="lock-closed-outline"
             rotulo={perfil.possuiSenha ? "Alterar senha" : "Criar senha"}
@@ -526,21 +544,33 @@ export default function Perfil() {
             }
             onPress={() => router.push("/conta/senha" as any)}
           />
+
           <LinhaInfo
             icone="key-outline"
             rotulo="Forma de acesso"
             valor={descreverAcesso(perfil.provedores)}
           />
+
           <LinhaInfo
-            icone={perfil.emailConfirmado ? "shield-checkmark-outline" : "alert-circle-outline"}
+            icone={
+              perfil.emailConfirmado
+                ? "shield-checkmark-outline"
+                : "alert-circle-outline"
+            }
             rotulo="Verificação de e-mail"
-            valor={perfil.emailConfirmado ? "E-mail verificado" : "E-mail não verificado"}
+            valor={
+              perfil.emailConfirmado
+                ? "E-mail verificado"
+                : "E-mail não verificado"
+            }
           />
+
           <LinhaInfo
             icone="calendar-outline"
             rotulo="Membro desde"
             valor={formatarData(perfil.criadoEm)}
           />
+
           <LinhaInfo
             icone="time-outline"
             rotulo="Último acesso"
@@ -548,61 +578,66 @@ export default function Perfil() {
             ultima
           />
 
-          {/* PRIVACIDADE: separa dados privados do que a medalha mostra */}
+          {/* PRIVACIDADE */}
           <TituloSecao titulo="Privacidade" />
+
           <View style={s.privacidade}>
             <View style={s.privacidadeBloco}>
               <View style={s.privacidadeTopo}>
-                <Ionicons name="eye-off-outline" size={DS.icon.sm} color={C.text} />
+                <Ionicons
+                  name="eye-off-outline"
+                  size={DS.icon.sm}
+                  color={C.text}
+                />
                 <Text style={s.privacidadeTitulo}>Somente você vê</Text>
               </View>
               <Text style={s.privacidadeTexto}>
-                E-mail, telefone da conta, endereço, senha e as informações de acesso
-                desta página são privados.
+                E-mail, telefone da conta, endereço, senha e as informações
+                de acesso desta página são privados.
               </Text>
             </View>
+
             <View style={s.privacidadeBloco}>
               <View style={s.privacidadeTopo}>
-                <Ionicons name="qr-code-outline" size={DS.icon.sm} color={C.text} />
-                <Text style={s.privacidadeTitulo}>Ao escanear a medalha</Text>
+                <Ionicons
+                  name="qr-code-outline"
+                  size={DS.icon.sm}
+                  color={C.text}
+                />
+                <Text style={s.privacidadeTitulo}>
+                  Ao escanear a medalha
+                </Text>
               </View>
               <Text style={s.privacidadeTexto}>
-                Quem encontrar seu pet verá apenas os dados do pet e os contatos de
-                emergência que você cadastrar para ele. Seus dados da conta não são
-                exibidos.
+                Quem encontrar seu pet verá apenas os dados do pet e os
+                contatos de emergência que você cadastrar para ele. Seus
+                dados da conta não são exibidos.
               </Text>
             </View>
           </View>
 
           {/* E. PREFERÊNCIAS */}
           <TituloSecao titulo="Preferências" />
-          {itensPreferencia.map((item, indice) => (
-            <LinhaInfo
-              key={item.chave}
-              icone={item.icone}
-              rotulo={item.rotulo}
-              detalhe={item.detalhe}
-              ultima={indice === itensPreferencia.length - 1}
-              direita={
-                <Switch
-                  value={preferencias[item.chave]}
-                  onValueChange={(valor) => alternarPreferencia(item.chave, valor)}
-                  disabled={salvandoPreferencia !== null}
-                  trackColor={{ false: C.divider, true: C.primary }}
-                  thumbColor={C.surface}
-                  accessibilityLabel={item.rotulo}
-                />
-              }
-            />
-          ))}
-          <Text style={s.nota}>
-            O envio de alertas está em desenvolvimento. Suas escolhas já ficam salvas
-            na sua conta e serão aplicadas quando o recurso for lançado.
-          </Text>
+
+          <LinhaInfo
+            icone="notifications-outline"
+            rotulo="Notificações"
+            detalhe="Escolha como e sobre o que o PetSafe deve avisar você."
+            onPress={() => router.push("/conta/notificacoes" as any)}
+          />
+
+          <LinhaInfo
+            icone="alarm-outline"
+            rotulo="Lembretes de saúde"
+            detalhe="Vacinas, remédios e consultas dos seus pets."
+            onPress={() => router.push("/lembretes" as any)}
+            ultima
+          />
 
           {/* SAIR */}
           <View style={s.blocoSair}>
             <Divider />
+
             <Pressable
               style={({ pressed }) => [
                 s.sair,
@@ -617,10 +652,18 @@ export default function Perfil() {
               {saindo ? (
                 <ActivityIndicator size="small" color={C.danger} />
               ) : (
-                <Ionicons name="log-out-outline" size={DS.icon.md} color={C.danger} />
+                <Ionicons
+                  name="log-out-outline"
+                  size={DS.icon.md}
+                  color={C.danger}
+                />
               )}
-              <Text style={s.sairTexto}>{saindo ? "Saindo..." : "Sair da conta"}</Text>
+
+              <Text style={s.sairTexto}>
+                {saindo ? "Saindo..." : "Sair da conta"}
+              </Text>
             </Pressable>
+
             <Divider />
           </View>
         </StaggerFadeItem>
@@ -660,7 +703,6 @@ const s = StyleSheet.create({
   pressed: { opacity: 0.6 },
   desabilitado: { opacity: 0.5 },
 
-  /* Avisos (erro ao atualizar / perfil incompleto) */
   erroAtualizacao: { marginTop: -8, marginBottom: 16, gap: 4 },
   completar: {
     flexDirection: "row",
@@ -686,7 +728,6 @@ const s = StyleSheet.create({
     marginTop: 2,
   },
 
-  /* Card de destaque */
   cardPerfil: { alignItems: "center" },
   avatar: {
     width: 84,
@@ -733,7 +774,6 @@ const s = StyleSheet.create({
     color: C.cardText,
   },
 
-  /* Seções abertas */
   acaoSecao: { flexDirection: "row", alignItems: "center", gap: 4 },
   linha: {
     flexDirection: "row",
@@ -780,7 +820,6 @@ const s = StyleSheet.create({
     color: C.primary,
   },
 
-  /* Privacidade */
   privacidade: { gap: 12, paddingTop: 14 },
   privacidadeBloco: {
     padding: 16,
@@ -790,7 +829,11 @@ const s = StyleSheet.create({
     borderColor: C.border,
     gap: 6,
   },
-  privacidadeTopo: { flexDirection: "row", alignItems: "center", gap: 8 },
+  privacidadeTopo: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
   privacidadeTitulo: {
     fontSize: 14,
     fontFamily: DS.font.semibold,
@@ -811,7 +854,6 @@ const s = StyleSheet.create({
     lineHeight: 18,
   },
 
-  /* Sair */
   blocoSair: { marginTop: 32 },
   sair: {
     flexDirection: "row",

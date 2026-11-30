@@ -15,9 +15,10 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import FichaMedicaResumo from "@/components/FichaMedicaResumo";
-import MedalhaPet from "@/features/medalhas/components/MedalhaPet";
+import LembretesResumo from "@/components/LembretesResumo";
 import { PetIconBySpecies } from "@/components/PetIcons";
 import PetMap from "@/components/PetMap";
+import MedalhaPet from "@/features/medalhas/components/MedalhaPet";
 import { COLORS, DS } from "@/global/themes";
 import { Leitura, listarLeiturasPorPet } from "@/services/leituras";
 import { getPet, Pet } from "@/services/pets";
@@ -299,6 +300,9 @@ export default function PetDetails() {
 
         {/* FICHA MÉDICA BÁSICA */}
         {id ? <FichaMedicaResumo petId={id} /> : null}
+
+        {/* LEMBRETES DE SAÚDE */}
+        {id ? <LembretesResumo petId={id} petNome={pet.nome} /> : null}
 
         {/* SEÇÃO DO MAPA / ÚLTIMA LEITURA */}
         <View style={styles.secao}>
