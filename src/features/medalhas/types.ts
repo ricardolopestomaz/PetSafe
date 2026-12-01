@@ -16,6 +16,19 @@ export type Contato = {
   telefone: string;
 };
 
+export type FichaMedicaPublica = {
+  pesoKg: number | null;
+  castrado: boolean | null;
+  tipoSanguineo: string | null;
+  microchip: string | null;
+  alergias: string | null;
+  doencasCronicas: string | null;
+  medicamentosUso: string | null;
+  veterinarioNome: string | null;
+  veterinarioTelefone: string | null;
+  observacoesMedicas: string | null;
+};
+
 /** O que a página pública mostra para quem encontrou o pet. */
 export type PetPublico = {
   codigo: string;
@@ -32,6 +45,7 @@ export type PetPublico = {
     telefone: string | null;
   };
   contatosDeEmergencia: Contato[];
+  fichaMedica: FichaMedicaPublica | null;
 };
 
 export type Localizacao = {

@@ -69,3 +69,53 @@ test('a leitura registrada devolve o id', () => {
   assert.equal(lerIdDaLeitura(exemplo('registrar-leitura-200')), '0f8e2c1a-6b5d-4c3e-9a2b-1d0e9f8a7b6c');
   assert.throws(() => lerIdDaLeitura(null), ErroDeContrato);
 });
+
+test('ficha_medica ausente ou nula devolve fichaMedica null', () => {
+  const semFicha = lerPetPublico(exemplo('obter-pet-publico-200'));
+  assert.equal(semFicha.fichaMedica, null);
+
+  const fichaNula = lerPetPublico({ ...exemplo('obter-pet-publico-200'), ficha_medica: null });
+  assert.equal(fichaNula.fichaMedica, null);
+});
+
+test('ficha_medica preenchida é convertida para o domínio', () => {
+  const dado = {
+    ...exemplo('obter-pet-publico-200'),
+    ficha_medica: {
+      peso_kg: '12.5',
+      castrado: true,
+      tipo_sanguineo: 'A+',
+      microchip: '  ',
+      alergias: 'Frango',
+      doencas_cronicas: null,
+      medicamentos_uso: 'Dipirona',
+      veterinario_nome: 'Dra. Ana',
+      veterinario_telefone: '(62) 9849-2921',
+      observacoes_medicas: 'Cuidado ao pegar no colo',
+    },
+  };
+  const pet = lerPetPublico(dado);
+  assert.deepEqual(pet.fichaMedica, {
+    pesoKg: 12.5,
+    castrado: true,
+    tipoSanguineo: 'A+',
+    microchip: null,
+    alergias: 'Frango',
+    doencasCronicas: null,
+    medicamentosUso: 'Dipirona',
+    veterinarioNome: 'Dra. Ana',
+    veterinarioTelefone: '(62) 9849-2921',
+    observacoesMedicas: 'Cuidado ao pegar no colo',
+  });
+});
+
+test('ficha_medica com tipo inválido lança ErroDeContrato com caminho', () => {
+  const dado = {
+    ...exemplo('obter-pet-publico-200'),
+    ficha_medica: { castrado: 'sim' },
+  };
+  assert.throws(
+    () => lerPetPublico(dado),
+    (erro) => erro instanceof ErroDeContrato && erro.campo === 'resposta.ficha_medica.castrado',
+  );
+});
