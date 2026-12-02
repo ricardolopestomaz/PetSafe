@@ -10,7 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { WebView } from "react-native-webview";
+import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 
@@ -40,7 +40,7 @@ export default function PetMapNative({
   mostrarControles = true,
   mostrarCarousel = true,
 }: PetMapProps) {
-  const webViewRef = useRef<WebView>(null);
+  const webViewRef = useRef<WebView<object>>(null);
   const listRef = useRef<FlatList>(null);
   const [obtendoLocal, setObtendoLocal] = useState(false);
   const [recolhido, setRecolhido] = useState(false);
@@ -201,7 +201,7 @@ export default function PetMapNative({
     <View style={[styles.container, style]}>
       {/* MAPA INTERATIVO (LEAFLET DENTRO DO WEBVIEW - 100% SUPORTADO NO EXPO GO) */}
       <View style={styles.mapWrapper}>
-        <WebView
+        <WebView<object>
           ref={webViewRef}
           // Só o HTML local do mapa carrega dentro do WebView. Qualquer outra
           // navegação (ex.: "Traçar Rota no Google Maps") é aberta fora do app
@@ -216,7 +216,7 @@ export default function PetMapNative({
           scrollEnabled={false}
           showsHorizontalScrollIndicator={false}
           showsVerticalScrollIndicator={false}
-          onMessage={(event) => {
+          onMessage={(event: WebViewMessageEvent) => {
             try {
               const data = JSON.parse(event.nativeEvent.data);
               if (data.type === "MARKER_CLICKED") {
