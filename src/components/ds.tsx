@@ -1,4 +1,4 @@
-import React, { ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import React, { ComponentRef, ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
@@ -77,7 +77,7 @@ export function TiltCard({
   const [px] = useState(() => new Animated.Value(0));
   const [py] = useState(() => new Animated.Value(0));
   const [ativo] = useState(() => new Animated.Value(0));
-  const nodeRef = useRef<View>(null);
+  const nodeRef = useRef<ComponentRef<typeof Pressable>>(null);
   const tamanho = useRef({ width: 1, height: 1 });
 
   const inclinar = useCallback(
