@@ -48,7 +48,10 @@ export function generateLeafletHtml({
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>PetSafe Mapa Interativo</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -251,11 +254,24 @@ export function generateLeafletHtml({
       } catch (err) {}
     }
 
-    // Camadas de mapa
-    const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '© OpenStreetMap contributors'
-    });
+    // Camada vetorial OpenFreeMap Liberty (estilo moderno, gratuito e sem API key),
+    // com fallback automático para Esri World Street Map caso WebGL não esteja disponível.
+    function criarCamadaRuas() {
+      if (typeof L.maplibreGL === 'function') {
+        try {
+          return L.maplibreGL({
+            style: 'https://tiles.openfreemap.org/styles/liberty',
+            attribution: '© OpenFreeMap © OpenStreetMap contributors'
+          });
+        } catch (_) {}
+      }
+      return L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19,
+        attribution: '© Esri'
+      });
+    }
+
+    let streetLayer = criarCamadaRuas();
 
     const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: 18,
@@ -394,6 +410,31 @@ export function generateLeafletHtml({
       if (current) current.classList.add('is-active');
     }
 
+    function moverMapaPara(coord, zoom) {
+      if (!Array.isArray(coord) || !Number.isFinite(coord[0]) || !Number.isFinite(coord[1])) return;
+      const size = map.getSize();
+      if (!size || size.x === 0 || size.y === 0) {
+        map.invalidateSize();
+        map.setView(coord, zoom);
+        return;
+      }
+      const center = map.getCenter();
+      const mesmaPosicao =
+        center &&
+        Math.abs(center.lat - coord[0]) < 1e-6 &&
+        Math.abs(center.lng - coord[1]) < 1e-6 &&
+        map.getZoom() === zoom;
+      if (mesmaPosicao) {
+        map.setView(coord, zoom);
+        return;
+      }
+      try {
+        map.flyTo(coord, zoom, { duration: 0.8 });
+      } catch (_) {
+        map.setView(coord, zoom);
+      }
+    }
+
     function processarComando(data) {
       if (!data || !data.type) return;
 
@@ -401,27 +442,32 @@ export function generateLeafletHtml({
         const id = String(data.id);
         if (Object.prototype.hasOwnProperty.call(markersMap, id)) {
           highlightPin(id);
-          map.flyTo(markersMap[id].coord, 16, { duration: 0.8 });
+          moverMapaPara(markersMap[id].coord, 16);
           markersMap[id].marker.openPopup();
         }
       } else if (data.type === 'FIT_ALL') {
         if (latlngs.length > 0) {
+          const size = map.getSize();
+          if (!size || size.x === 0 || size.y === 0) map.invalidateSize();
           map.fitBounds(L.latLngBounds(latlngs), { padding: [60, 60] });
         }
       } else if (data.type === 'CENTER_LATEST') {
         const first = leituras[0];
         if (first && Object.prototype.hasOwnProperty.call(markersMap, String(first.id))) {
-          map.flyTo(markersMap[first.id].coord, 16, { duration: 0.8 });
+          moverMapaPara(markersMap[first.id].coord, 16);
           markersMap[first.id].marker.openPopup();
           highlightPin(first.id);
         }
       } else if (data.type === 'SET_LAYER') {
         if (data.layer === 'satelite') {
-          map.removeLayer(streetLayer);
-          satelliteLayer.addTo(map);
+          if (map.hasLayer(streetLayer)) map.removeLayer(streetLayer);
+          if (!map.hasLayer(satelliteLayer)) satelliteLayer.addTo(map);
         } else {
-          map.removeLayer(satelliteLayer);
-          streetLayer.addTo(map);
+          if (map.hasLayer(satelliteLayer)) map.removeLayer(satelliteLayer);
+          if (!map.hasLayer(streetLayer)) {
+            streetLayer = criarCamadaRuas();
+            streetLayer.addTo(map);
+          }
         }
       } else if (data.type === 'USER_LOCATION') {
         const uLat = num(data.lat);
@@ -435,7 +481,7 @@ export function generateLeafletHtml({
           weight: 3,
           fillOpacity: 1
         }).addTo(map).bindPopup("Você está aqui").openPopup();
-        map.flyTo(userCoord, 15);
+        moverMapaPara(userCoord, 15);
       }
     }
 
