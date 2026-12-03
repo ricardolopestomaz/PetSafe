@@ -41,6 +41,20 @@
   </p>
 </div>
 
+<!-- FINAL PRESENTATION ARTIFACTS -->
+## 📦 Artefatos da Apresentação Final
+
+<div align="center">
+
+| Artefato | Descrição | Acesso |
+|:---:|:---|:---:|
+| 🎥 **Apresentação Final** | Slides utilizados na apresentação final do projeto PetSafe. | [Acessar apresentação](https://canva.link/t8t3ef14ayu70h3)|
+| 🌐 **Landing Page** | Página de apresentação do projeto, suas funcionalidades e proposta de valor. | [Acessar landing page](LINK_DA_LANDING_PAGE) |
+
+</div>
+
+<p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
+
 <!-- TABLE OF CONTENTS -->
 <details>
   <summary>📑 Sumário</summary>
@@ -234,7 +248,6 @@ Veja as [issues abertas](https://github.com/ricardolopestomaz/PetSafe/issues) pa
 | Giovana Torres de Lima Silva | [F4RFALLA](https://github.com/F4RFALLA) |
 | Igor Anicezio Oliveira | [IgorAnicezioOliveira](https://github.com/IgorAnicezioOliveira) |
 | Ricardo Lopes Tomaz | [ricardolopestomaz](https://github.com/ricardolopestomaz) |
-| Ayrton Miranda Pimenta da Silva | [Ampds](https://github.com/Ampds) |
 
 ### Top contributors:
 
