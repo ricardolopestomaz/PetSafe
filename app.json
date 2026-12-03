@@ -1,3 +1,4 @@
+
 {
   "expo": {
     "name": "PetSafe-front",
@@ -7,19 +8,18 @@
     "icon": "./assets/images/icon.png",
     "scheme": "petsafefront",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#FFB101",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.ricardo.tomaz.PetSafefront"
     },
     "web": {
       "output": "static",
@@ -27,15 +27,16 @@
     },
     "plugins": [
       "expo-router",
+      "expo-navigation-bar",
       [
         "expo-splash-screen",
         {
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff",
+          "backgroundColor": "#FAF9F6",
           "dark": {
-            "backgroundColor": "#000000"
+            "backgroundColor": "#202055"
           }
         }
       ],
@@ -43,11 +44,38 @@
       "expo-font",
       "expo-image",
       "expo-status-bar",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "O PetSafe precisa da sua localização para exibir o mapa e registrar onde seu pet foi encontrado."
+        }
+      ],
+      "expo-video",
+      [
+        "expo-notifications",
+        {
+          "color": "#202055"
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "O PetSafe usa a câmera para ler o QR Code da medalha do seu pet.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "8c76af00-fdd1-4000-9e89-cff850fad409"
+      }
     }
   }
 }

@@ -1,0 +1,13 @@
+{
+  "codigo": "PS-7K2Q9X",
+  "pet": {
+    "nome": "Pipoca",
+    "especie": "Cachorro",
+    "raca": "Golden Retriever",
+    "data_nascimento": "2022-03-10",
+    "foto_url": "https://exemplo.supabase.co/storage/v1/object/public/pets-midia/u1/foto-1.jpg",
+    "observacoes": "Dócil, adora petiscos."
+  },
+  "tutor": { "primeiro_nome": "Giovana", "telefone": "(63) 99999-0000" },
+  "contatos": [{ "nome": "Ana", "telefone": "63988887777" }]
+}

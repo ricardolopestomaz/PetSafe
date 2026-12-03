@@ -1,34 +1,55 @@
-import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import {
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Alert, Pressable } from "react-native";
+import { router } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 
 import * as AuthController from "@/controller/authController";
+import { finalizarRecuperacaoSenha } from "@/lib/recuperacaoSenha";
 import { supabase } from "@/lib/supabaseClient";
-import { COLORS } from "@/global/themes";
+import { DS } from "@/global/themes";
+import {
+  AuthLayout,
+  ErrorBanner,
+  Field,
+  FormHeader,
+  PrimaryButton,
+} from "@/components/ds";
 
 export default function RedefinirSenha() {
   const [novaSenha, setNovaSenha] = useState("");
   const [confirmarSenha, setConfirmarSenha] = useState("");
+  const [mostrarNovaSenha, setMostrarNovaSenha] = useState(false);
+  const [mostrarConfirmarSenha, setMostrarConfirmarSenha] = useState(false);
   const [carregando, setCarregando] = useState(false);
+  // null = verificando; a sessão pode chegar alguns instantes depois
+  // (o deep link é processado em paralelo quando o app abre pelo e-mail)
+  const [temSessao, setTemSessao] = useState<boolean | null>(null);
 
   useEffect(() => {
+    let ativo = true;
+
     supabase.auth.getSession().then(({ data }) => {
-      if (!data.session) {
-        router.replace("/(auth)/login");
-      }
+      if (ativo) setTemSessao(Boolean(data.session));
     });
+
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (_evento, sessao) => {
+        if (ativo) setTemSessao(Boolean(sessao));
+      },
+    );
+
+    return () => {
+      ativo = false;
+      listener.subscription.unsubscribe();
+    };
   }, []);
+
+  async function cancelar() {
+    // Encerra a sessão temporária da recuperação e volta ao login
+    finalizarRecuperacaoSenha();
+    await supabase.auth.signOut();
+    router.replace("/(auth)/login");
+  }
 
   async function redefinir() {
     setCarregando(true);
@@ -47,152 +68,74 @@ export default function RedefinirSenha() {
       {
         text: "OK",
         onPress: () => {
-          router.replace("/(auth)/login");
+          // Recuperação concluída: o usuário já está logado com a nova senha
+          finalizarRecuperacaoSenha();
+          router.replace("/(tabs)");
         },
       },
     ]);
   }
 
+  const olho = (visivel: boolean, alternar: () => void) => (
+    <Pressable onPress={alternar} hitSlop={8}>
+      <Ionicons
+        name={visivel ? "eye-off-outline" : "eye-outline"}
+        size={DS.icon.sm}
+        color={DS.colors.textSubtle}
+      />
+    </Pressable>
+  );
+
   return (
-    <SafeAreaView style={style.container}>
-      <KeyboardAvoidingView
-        style={style.keyboard}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
-        <View style={style.topArea} />
+    <AuthLayout
+      actionLabel="Cancelar"
+      onActionPress={cancelar}
+      onLogoPress={cancelar}
+      scroll={false}
+      logoSize="sm"
+    >
+      <FormHeader
+        icon="lock-closed-outline"
+        eyebrow="Segurança da conta"
+        title="Criar nova senha"
+        subtitle="Digite e confirme sua nova senha para proteger seu acesso."
+      />
 
-        <View style={style.card}>
-          <Text style={style.title}>Redefinir senha</Text>
+      {temSessao === false ? (
+        <ErrorBanner message="Link de redefinição inválido ou expirado. Volte ao login e solicite um novo link." />
+      ) : null}
 
-          <Text style={style.description}>
-            Digite sua nova senha e confirme para finalizar a alteração.
-          </Text>
+      <Field
+        label="Nova senha"
+        icon="lock-closed-outline"
+        value={novaSenha}
+        onChangeText={setNovaSenha}
+        placeholder="Mínimo de 6 caracteres"
+        secureTextEntry={!mostrarNovaSenha}
+        editable={!carregando}
+        rightSlot={olho(mostrarNovaSenha, () => setMostrarNovaSenha((prev) => !prev))}
+      />
 
-          <Text style={style.label}>Nova senha</Text>
+      <Field
+        label="Confirmar nova senha"
+        icon="shield-checkmark-outline"
+        value={confirmarSenha}
+        onChangeText={setConfirmarSenha}
+        placeholder="Repita sua nova senha"
+        secureTextEntry={!mostrarConfirmarSenha}
+        editable={!carregando}
+        rightSlot={olho(mostrarConfirmarSenha, () =>
+          setMostrarConfirmarSenha((prev) => !prev)
+        )}
+      />
 
-          <View style={style.inputContainer}>
-            <Ionicons
-              name="lock-closed-outline"
-              size={20}
-              color={COLORS.blue}
-            />
-            <TextInput
-              style={style.input}
-              value={novaSenha}
-              onChangeText={setNovaSenha}
-              placeholder="••••••••••"
-              placeholderTextColor={COLORS.placeholder}
-              secureTextEntry
-            />
-          </View>
-
-          <Text style={style.label}>Confirmar nova senha</Text>
-
-          <View style={style.inputContainer}>
-            <Ionicons
-              name="lock-closed-outline"
-              size={20}
-              color={COLORS.blue}
-            />
-            <TextInput
-              style={style.input}
-              value={confirmarSenha}
-              onChangeText={setConfirmarSenha}
-              placeholder="••••••••••"
-              placeholderTextColor={COLORS.placeholder}
-              secureTextEntry
-            />
-          </View>
-
-          <Pressable
-            style={[style.button, carregando && style.buttonDisabled]}
-            onPress={redefinir}
-            disabled={carregando}
-          >
-            <Text style={style.buttonText}>
-              {carregando ? "Salvando..." : "Salvar nova senha"}
-            </Text>
-          </Pressable>
-        </View>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+      <PrimaryButton
+        label="Salvar nova senha"
+        iconRight="checkmark"
+        onPress={redefinir}
+        loading={carregando}
+        disabled={!temSessao}
+      />
+    </AuthLayout>
   );
 }
-
-export const style = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#FFFFFF",
-  },
-  keyboard: {
-    flex: 1,
-  },
-  topArea: {
-    flex: 1,
-  },
-  card: {
-    backgroundColor: "#FFFFFF",
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    paddingHorizontal: 24,
-    paddingTop: 28,
-    paddingBottom: 32,
-    elevation: 5,
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-  },
-  title: {
-    fontFamily: "Poppins_700Bold",
-    fontSize: 26,
-    color: "#1D1E64",
-    marginBottom: 10,
-  },
-  description: {
-    fontFamily: "Poppins_400Regular",
-    fontSize: 14,
-    lineHeight: 21,
-    color: "#000000",
-    marginBottom: 24,
-  },
-  label: {
-    fontFamily: "Poppins_600SemiBold",
-    fontSize: 14,
-    color: "#1D1E64",
-    marginBottom: 8,
-  },
-  inputContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "#D4D4D4",
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    height: 50,
-    marginBottom: 20,
-  },
-  input: {
-    flex: 1,
-    marginLeft: 10,
-    fontFamily: "Poppins_400Regular",
-    fontSize: 15,
-    color: "#000000",
-  },
-  button: {
-    height: 50,
-    backgroundColor: "#FFB101",
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 8,
-  },
-  buttonDisabled: {
-    opacity: 0.6,
-  },
-  buttonText: {
-    fontFamily: "Poppins_700Bold",
-    fontSize: 16,
-    color: "#1D1E64",
-  },
-});

@@ -12,12 +12,19 @@ const isValidUrl = Boolean(
   envUrl && (envUrl.startsWith('http://') || envUrl.startsWith('https://'))
 );
 
+/** false quando o .env não tem a URL ou a chave: o app roda sem banco. */
+export const supabaseConfigurado = Boolean(isValidUrl && envKey);
+
 if (!isValidUrl || !envKey) {
   console.warn(
     '[Supabase] Variáveis do Supabase não configuradas ou URL inválida. O aplicativo está rodando em modo de teste sem conexão real.'
   );
   envUrl = 'https://placeholder.supabase.co';
   envKey = 'placeholder-key';
+} else if (envKey.startsWith('sb_secret_')) {
+  console.error(
+    '[Supabase] ATENÇÃO: A chave configurada no .env é a chave SECRETA (sb_secret_...). O navegador bloqueia o uso de chaves secretas ("Forbidden use of secret API key in browser"). Use a chave "anon" / "publishable" no .env.'
+  );
 }
 
 export const supabase = createClient(
